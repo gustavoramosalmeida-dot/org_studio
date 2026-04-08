@@ -1,0 +1,11 @@
+{
+  "snapshotId": "2026-02-22T13:00:00Z",
+  "rootId": "ID_DO_RICARDO",
+  "peopleById": {
+    "ID1": { "id":"ID1", "displayName":"Bruno", "jobTitle":"...", "department":"..." }
+  },
+  "baselineManagerById": {
+    "ID1": "ID_DO_GESTOR",
+    "ID_DO_RICARDO": null
+  }
+}

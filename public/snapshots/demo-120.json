@@ -1,0 +1,1088 @@
+{
+  "snapshotId": "demo-120",
+  "rootId": "ricardo",
+  "peopleById": {
+    "ricardo": {
+      "id": "ricardo",
+      "displayName": "Ricardo",
+      "jobTitle": "Gerente de Operações",
+      "department": "BRQ",
+      "mail": "ricardo@brq.com",
+      "userPrincipalName": "ricardo@brq.com"
+    },
+    "bruno": {
+      "id": "bruno",
+      "displayName": "Bruno",
+      "jobTitle": "Gerente de Projeto",
+      "department": "Cloud/IA",
+      "mail": "bruno@brq.com",
+      "userPrincipalName": "bruno@brq.com"
+    },
+    "caio": {
+      "id": "caio",
+      "displayName": "Caio",
+      "jobTitle": "Coordenador Dev",
+      "department": "Cloud/IA",
+      "mail": "caio@brq.com",
+      "userPrincipalName": "caio@brq.com"
+    },
+    "lucas": {
+      "id": "lucas",
+      "displayName": "Lucas",
+      "jobTitle": "Coordenador DevOps",
+      "department": "Cloud/IA",
+      "mail": "lucas@brq.com",
+      "userPrincipalName": "lucas@brq.com"
+    },
+    "gustavo": {
+      "id": "gustavo",
+      "displayName": "Gustavo",
+      "jobTitle": "Coordenador Dev",
+      "department": "Cloud/IA",
+      "mail": "gustavo@brq.com",
+      "userPrincipalName": "gustavo@brq.com"
+    },
+    "caio-01": {
+      "id": "caio-01",
+      "displayName": "Ana Santos",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "ana.santos@brq.com",
+      "userPrincipalName": "ana.santos@brq.com"
+    },
+    "caio-02": {
+      "id": "caio-02",
+      "displayName": "Bruno Oliveira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "bruno.oliveira@brq.com",
+      "userPrincipalName": "bruno.oliveira@brq.com"
+    },
+    "caio-03": {
+      "id": "caio-03",
+      "displayName": "Caio Souza",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "caio.souza@brq.com",
+      "userPrincipalName": "caio.souza@brq.com"
+    },
+    "caio-04": {
+      "id": "caio-04",
+      "displayName": "Carlos Rodrigues",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "carlos.rodrigues@brq.com",
+      "userPrincipalName": "carlos.rodrigues@brq.com"
+    },
+    "caio-05": {
+      "id": "caio-05",
+      "displayName": "Daniela Ferreira",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "daniela.ferreira@brq.com",
+      "userPrincipalName": "daniela.ferreira@brq.com"
+    },
+    "caio-06": {
+      "id": "caio-06",
+      "displayName": "Eduardo Alves",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "eduardo.alves@brq.com",
+      "userPrincipalName": "eduardo.alves@brq.com"
+    },
+    "caio-07": {
+      "id": "caio-07",
+      "displayName": "Fernanda Pereira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "fernanda.pereira@brq.com",
+      "userPrincipalName": "fernanda.pereira@brq.com"
+    },
+    "caio-08": {
+      "id": "caio-08",
+      "displayName": "Gabriel Lima",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "gabriel.lima@brq.com",
+      "userPrincipalName": "gabriel.lima@brq.com"
+    },
+    "caio-09": {
+      "id": "caio-09",
+      "displayName": "Helena Gomes",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "helena.gomes@brq.com",
+      "userPrincipalName": "helena.gomes@brq.com"
+    },
+    "caio-10": {
+      "id": "caio-10",
+      "displayName": "Igor Costa",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "igor.costa@brq.com",
+      "userPrincipalName": "igor.costa@brq.com"
+    },
+    "caio-11": {
+      "id": "caio-11",
+      "displayName": "Julia Ribeiro",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "julia.ribeiro@brq.com",
+      "userPrincipalName": "julia.ribeiro@brq.com"
+    },
+    "caio-12": {
+      "id": "caio-12",
+      "displayName": "Lucas Martins",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "lucas.martins@brq.com",
+      "userPrincipalName": "lucas.martins@brq.com"
+    },
+    "caio-13": {
+      "id": "caio-13",
+      "displayName": "Mariana Carvalho",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "mariana.carvalho@brq.com",
+      "userPrincipalName": "mariana.carvalho@brq.com"
+    },
+    "caio-14": {
+      "id": "caio-14",
+      "displayName": "Nicolas Rocha",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "nicolas.rocha@brq.com",
+      "userPrincipalName": "nicolas.rocha@brq.com"
+    },
+    "caio-15": {
+      "id": "caio-15",
+      "displayName": "Olivia Almeida",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "olivia.almeida@brq.com",
+      "userPrincipalName": "olivia.almeida@brq.com"
+    },
+    "caio-16": {
+      "id": "caio-16",
+      "displayName": "Pedro Nascimento",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "pedro.nascimento@brq.com",
+      "userPrincipalName": "pedro.nascimento@brq.com"
+    },
+    "caio-17": {
+      "id": "caio-17",
+      "displayName": "Rafaela Araújo",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "rafaela.araujo@brq.com",
+      "userPrincipalName": "rafaela.araujo@brq.com"
+    },
+    "caio-18": {
+      "id": "caio-18",
+      "displayName": "Ricardo Melo",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "ricardo.melo@brq.com",
+      "userPrincipalName": "ricardo.melo@brq.com"
+    },
+    "caio-19": {
+      "id": "caio-19",
+      "displayName": "Sandra Barbosa",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "sandra.barbosa@brq.com",
+      "userPrincipalName": "sandra.barbosa@brq.com"
+    },
+    "caio-20": {
+      "id": "caio-20",
+      "displayName": "Thiago Cardoso",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "thiago.cardoso@brq.com",
+      "userPrincipalName": "thiago.cardoso@brq.com"
+    },
+    "caio-21": {
+      "id": "caio-21",
+      "displayName": "Amanda Correia",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "amanda.correia@brq.com",
+      "userPrincipalName": "amanda.correia@brq.com"
+    },
+    "caio-22": {
+      "id": "caio-22",
+      "displayName": "Beatriz Dias",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "beatriz.dias@brq.com",
+      "userPrincipalName": "beatriz.dias@brq.com"
+    },
+    "caio-23": {
+      "id": "caio-23",
+      "displayName": "Diego Castro",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "diego.castro@brq.com",
+      "userPrincipalName": "diego.castro@brq.com"
+    },
+    "caio-24": {
+      "id": "caio-24",
+      "displayName": "Elisa Cavalcanti",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "elisa.cavalcanti@brq.com",
+      "userPrincipalName": "elisa.cavalcanti@brq.com"
+    },
+    "caio-25": {
+      "id": "caio-25",
+      "displayName": "Felipe Freitas",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "felipe.freitas@brq.com",
+      "userPrincipalName": "felipe.freitas@brq.com"
+    },
+    "caio-26": {
+      "id": "caio-26",
+      "displayName": "Gustavo Lopes",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "gustavo.lopes@brq.com",
+      "userPrincipalName": "gustavo.lopes@brq.com"
+    },
+    "caio-27": {
+      "id": "caio-27",
+      "displayName": "Isabela Mendes",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "isabela.mendes@brq.com",
+      "userPrincipalName": "isabela.mendes@brq.com"
+    },
+    "caio-28": {
+      "id": "caio-28",
+      "displayName": "João Nunes",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "joao.nunes@brq.com",
+      "userPrincipalName": "joao.nunes@brq.com"
+    },
+    "caio-29": {
+      "id": "caio-29",
+      "displayName": "Larissa Teixeira",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "larissa.teixeira@brq.com",
+      "userPrincipalName": "larissa.teixeira@brq.com"
+    },
+    "caio-30": {
+      "id": "caio-30",
+      "displayName": "Marcos Vieira",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "marcos.vieira@brq.com",
+      "userPrincipalName": "marcos.vieira@brq.com"
+    },
+    "caio-31": {
+      "id": "caio-31",
+      "displayName": "Natália Monteiro",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "natalia.monteiro@brq.com",
+      "userPrincipalName": "natalia.monteiro@brq.com"
+    },
+    "caio-32": {
+      "id": "caio-32",
+      "displayName": "Paulo Moreira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "paulo.moreira@brq.com",
+      "userPrincipalName": "paulo.moreira@brq.com"
+    },
+    "caio-33": {
+      "id": "caio-33",
+      "displayName": "Renata Soares",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "renata.soares@brq.com",
+      "userPrincipalName": "renata.soares@brq.com"
+    },
+    "caio-34": {
+      "id": "caio-34",
+      "displayName": "Sergio Fernandes",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "sergio.fernandes@brq.com",
+      "userPrincipalName": "sergio.fernandes@brq.com"
+    },
+    "caio-35": {
+      "id": "caio-35",
+      "displayName": "Tatiana Vargas",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "tatiana.vargas@brq.com",
+      "userPrincipalName": "tatiana.vargas@brq.com"
+    },
+    "caio-36": {
+      "id": "caio-36",
+      "displayName": "Vinicius Azevedo",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "vinicius.azevedo@brq.com",
+      "userPrincipalName": "vinicius.azevedo@brq.com"
+    },
+    "caio-37": {
+      "id": "caio-37",
+      "displayName": "Camila Machado",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "camila.machado@brq.com",
+      "userPrincipalName": "camila.machado@brq.com"
+    },
+    "caio-38": {
+      "id": "caio-38",
+      "displayName": "André Ramos",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "andre.ramos@brq.com",
+      "userPrincipalName": "andre.ramos@brq.com"
+    },
+    "caio-39": {
+      "id": "caio-39",
+      "displayName": "Bianca Pinto",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "bianca.pinto@brq.com",
+      "userPrincipalName": "bianca.pinto@brq.com"
+    },
+    "lucas-01": {
+      "id": "lucas-01",
+      "displayName": "Davi Silva",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "davi.silva@brq.com",
+      "userPrincipalName": "davi.silva@brq.com"
+    },
+    "lucas-02": {
+      "id": "lucas-02",
+      "displayName": "Ana Santos",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "ana.santos@brq.com",
+      "userPrincipalName": "ana.santos@brq.com"
+    },
+    "lucas-03": {
+      "id": "lucas-03",
+      "displayName": "Bruno Oliveira",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "bruno.oliveira@brq.com",
+      "userPrincipalName": "bruno.oliveira@brq.com"
+    },
+    "lucas-04": {
+      "id": "lucas-04",
+      "displayName": "Caio Souza",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "caio.souza@brq.com",
+      "userPrincipalName": "caio.souza@brq.com"
+    },
+    "lucas-05": {
+      "id": "lucas-05",
+      "displayName": "Carlos Rodrigues",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "carlos.rodrigues@brq.com",
+      "userPrincipalName": "carlos.rodrigues@brq.com"
+    },
+    "lucas-06": {
+      "id": "lucas-06",
+      "displayName": "Daniela Ferreira",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "daniela.ferreira@brq.com",
+      "userPrincipalName": "daniela.ferreira@brq.com"
+    },
+    "lucas-07": {
+      "id": "lucas-07",
+      "displayName": "Eduardo Alves",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "eduardo.alves@brq.com",
+      "userPrincipalName": "eduardo.alves@brq.com"
+    },
+    "lucas-08": {
+      "id": "lucas-08",
+      "displayName": "Fernanda Pereira",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "fernanda.pereira@brq.com",
+      "userPrincipalName": "fernanda.pereira@brq.com"
+    },
+    "lucas-09": {
+      "id": "lucas-09",
+      "displayName": "Gabriel Lima",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "gabriel.lima@brq.com",
+      "userPrincipalName": "gabriel.lima@brq.com"
+    },
+    "lucas-10": {
+      "id": "lucas-10",
+      "displayName": "Helena Gomes",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "helena.gomes@brq.com",
+      "userPrincipalName": "helena.gomes@brq.com"
+    },
+    "lucas-11": {
+      "id": "lucas-11",
+      "displayName": "Igor Costa",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "igor.costa@brq.com",
+      "userPrincipalName": "igor.costa@brq.com"
+    },
+    "lucas-12": {
+      "id": "lucas-12",
+      "displayName": "Julia Ribeiro",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "julia.ribeiro@brq.com",
+      "userPrincipalName": "julia.ribeiro@brq.com"
+    },
+    "lucas-13": {
+      "id": "lucas-13",
+      "displayName": "Lucas Martins",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "lucas.martins@brq.com",
+      "userPrincipalName": "lucas.martins@brq.com"
+    },
+    "lucas-14": {
+      "id": "lucas-14",
+      "displayName": "Mariana Carvalho",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "mariana.carvalho@brq.com",
+      "userPrincipalName": "mariana.carvalho@brq.com"
+    },
+    "lucas-15": {
+      "id": "lucas-15",
+      "displayName": "Nicolas Rocha",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "nicolas.rocha@brq.com",
+      "userPrincipalName": "nicolas.rocha@brq.com"
+    },
+    "lucas-16": {
+      "id": "lucas-16",
+      "displayName": "Olivia Almeida",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "olivia.almeida@brq.com",
+      "userPrincipalName": "olivia.almeida@brq.com"
+    },
+    "lucas-17": {
+      "id": "lucas-17",
+      "displayName": "Pedro Nascimento",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "pedro.nascimento@brq.com",
+      "userPrincipalName": "pedro.nascimento@brq.com"
+    },
+    "lucas-18": {
+      "id": "lucas-18",
+      "displayName": "Rafaela Araújo",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "rafaela.araujo@brq.com",
+      "userPrincipalName": "rafaela.araujo@brq.com"
+    },
+    "lucas-19": {
+      "id": "lucas-19",
+      "displayName": "Ricardo Melo",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "ricardo.melo@brq.com",
+      "userPrincipalName": "ricardo.melo@brq.com"
+    },
+    "lucas-20": {
+      "id": "lucas-20",
+      "displayName": "Sandra Barbosa",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "sandra.barbosa@brq.com",
+      "userPrincipalName": "sandra.barbosa@brq.com"
+    },
+    "lucas-21": {
+      "id": "lucas-21",
+      "displayName": "Thiago Cardoso",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "thiago.cardoso@brq.com",
+      "userPrincipalName": "thiago.cardoso@brq.com"
+    },
+    "lucas-22": {
+      "id": "lucas-22",
+      "displayName": "Amanda Correia",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "amanda.correia@brq.com",
+      "userPrincipalName": "amanda.correia@brq.com"
+    },
+    "lucas-23": {
+      "id": "lucas-23",
+      "displayName": "Beatriz Dias",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "beatriz.dias@brq.com",
+      "userPrincipalName": "beatriz.dias@brq.com"
+    },
+    "lucas-24": {
+      "id": "lucas-24",
+      "displayName": "Diego Castro",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "diego.castro@brq.com",
+      "userPrincipalName": "diego.castro@brq.com"
+    },
+    "lucas-25": {
+      "id": "lucas-25",
+      "displayName": "Elisa Cavalcanti",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "elisa.cavalcanti@brq.com",
+      "userPrincipalName": "elisa.cavalcanti@brq.com"
+    },
+    "lucas-26": {
+      "id": "lucas-26",
+      "displayName": "Felipe Freitas",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "felipe.freitas@brq.com",
+      "userPrincipalName": "felipe.freitas@brq.com"
+    },
+    "lucas-27": {
+      "id": "lucas-27",
+      "displayName": "Gustavo Lopes",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "gustavo.lopes@brq.com",
+      "userPrincipalName": "gustavo.lopes@brq.com"
+    },
+    "lucas-28": {
+      "id": "lucas-28",
+      "displayName": "Isabela Mendes",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "isabela.mendes@brq.com",
+      "userPrincipalName": "isabela.mendes@brq.com"
+    },
+    "lucas-29": {
+      "id": "lucas-29",
+      "displayName": "João Nunes",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "joao.nunes@brq.com",
+      "userPrincipalName": "joao.nunes@brq.com"
+    },
+    "lucas-30": {
+      "id": "lucas-30",
+      "displayName": "Larissa Teixeira",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "larissa.teixeira@brq.com",
+      "userPrincipalName": "larissa.teixeira@brq.com"
+    },
+    "lucas-31": {
+      "id": "lucas-31",
+      "displayName": "Marcos Vieira",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "marcos.vieira@brq.com",
+      "userPrincipalName": "marcos.vieira@brq.com"
+    },
+    "lucas-32": {
+      "id": "lucas-32",
+      "displayName": "Natália Monteiro",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "natalia.monteiro@brq.com",
+      "userPrincipalName": "natalia.monteiro@brq.com"
+    },
+    "lucas-33": {
+      "id": "lucas-33",
+      "displayName": "Paulo Moreira",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "paulo.moreira@brq.com",
+      "userPrincipalName": "paulo.moreira@brq.com"
+    },
+    "lucas-34": {
+      "id": "lucas-34",
+      "displayName": "Renata Soares",
+      "jobTitle": "SRE",
+      "department": "DevOps",
+      "mail": "renata.soares@brq.com",
+      "userPrincipalName": "renata.soares@brq.com"
+    },
+    "lucas-35": {
+      "id": "lucas-35",
+      "displayName": "Sergio Fernandes",
+      "jobTitle": "Especialista em Cloud",
+      "department": "DevOps",
+      "mail": "sergio.fernandes@brq.com",
+      "userPrincipalName": "sergio.fernandes@brq.com"
+    },
+    "lucas-36": {
+      "id": "lucas-36",
+      "displayName": "Tatiana Vargas",
+      "jobTitle": "Analista de Segurança",
+      "department": "DevOps",
+      "mail": "tatiana.vargas@brq.com",
+      "userPrincipalName": "tatiana.vargas@brq.com"
+    },
+    "lucas-37": {
+      "id": "lucas-37",
+      "displayName": "Vinicius Azevedo",
+      "jobTitle": "Engenheiro de DevOps",
+      "department": "DevOps",
+      "mail": "vinicius.azevedo@brq.com",
+      "userPrincipalName": "vinicius.azevedo@brq.com"
+    },
+    "lucas-38": {
+      "id": "lucas-38",
+      "displayName": "Camila Machado",
+      "jobTitle": "Analista de Infraestrutura",
+      "department": "DevOps",
+      "mail": "camila.machado@brq.com",
+      "userPrincipalName": "camila.machado@brq.com"
+    },
+    "gustavo-01": {
+      "id": "gustavo-01",
+      "displayName": "André Ramos",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "andre.ramos@brq.com",
+      "userPrincipalName": "andre.ramos@brq.com"
+    },
+    "gustavo-02": {
+      "id": "gustavo-02",
+      "displayName": "Bianca Pinto",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "bianca.pinto@brq.com",
+      "userPrincipalName": "bianca.pinto@brq.com"
+    },
+    "gustavo-03": {
+      "id": "gustavo-03",
+      "displayName": "Davi Silva",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "davi.silva@brq.com",
+      "userPrincipalName": "davi.silva@brq.com"
+    },
+    "gustavo-04": {
+      "id": "gustavo-04",
+      "displayName": "Ana Santos",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "ana.santos@brq.com",
+      "userPrincipalName": "ana.santos@brq.com"
+    },
+    "gustavo-05": {
+      "id": "gustavo-05",
+      "displayName": "Bruno Oliveira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "bruno.oliveira@brq.com",
+      "userPrincipalName": "bruno.oliveira@brq.com"
+    },
+    "gustavo-06": {
+      "id": "gustavo-06",
+      "displayName": "Caio Souza",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "caio.souza@brq.com",
+      "userPrincipalName": "caio.souza@brq.com"
+    },
+    "gustavo-07": {
+      "id": "gustavo-07",
+      "displayName": "Carlos Rodrigues",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "carlos.rodrigues@brq.com",
+      "userPrincipalName": "carlos.rodrigues@brq.com"
+    },
+    "gustavo-08": {
+      "id": "gustavo-08",
+      "displayName": "Daniela Ferreira",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "daniela.ferreira@brq.com",
+      "userPrincipalName": "daniela.ferreira@brq.com"
+    },
+    "gustavo-09": {
+      "id": "gustavo-09",
+      "displayName": "Eduardo Alves",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "eduardo.alves@brq.com",
+      "userPrincipalName": "eduardo.alves@brq.com"
+    },
+    "gustavo-10": {
+      "id": "gustavo-10",
+      "displayName": "Fernanda Pereira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "fernanda.pereira@brq.com",
+      "userPrincipalName": "fernanda.pereira@brq.com"
+    },
+    "gustavo-11": {
+      "id": "gustavo-11",
+      "displayName": "Gabriel Lima",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "gabriel.lima@brq.com",
+      "userPrincipalName": "gabriel.lima@brq.com"
+    },
+    "gustavo-12": {
+      "id": "gustavo-12",
+      "displayName": "Helena Gomes",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "helena.gomes@brq.com",
+      "userPrincipalName": "helena.gomes@brq.com"
+    },
+    "gustavo-13": {
+      "id": "gustavo-13",
+      "displayName": "Igor Costa",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "igor.costa@brq.com",
+      "userPrincipalName": "igor.costa@brq.com"
+    },
+    "gustavo-14": {
+      "id": "gustavo-14",
+      "displayName": "Julia Ribeiro",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "julia.ribeiro@brq.com",
+      "userPrincipalName": "julia.ribeiro@brq.com"
+    },
+    "gustavo-15": {
+      "id": "gustavo-15",
+      "displayName": "Lucas Martins",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "lucas.martins@brq.com",
+      "userPrincipalName": "lucas.martins@brq.com"
+    },
+    "gustavo-16": {
+      "id": "gustavo-16",
+      "displayName": "Mariana Carvalho",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "mariana.carvalho@brq.com",
+      "userPrincipalName": "mariana.carvalho@brq.com"
+    },
+    "gustavo-17": {
+      "id": "gustavo-17",
+      "displayName": "Nicolas Rocha",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "nicolas.rocha@brq.com",
+      "userPrincipalName": "nicolas.rocha@brq.com"
+    },
+    "gustavo-18": {
+      "id": "gustavo-18",
+      "displayName": "Olivia Almeida",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "olivia.almeida@brq.com",
+      "userPrincipalName": "olivia.almeida@brq.com"
+    },
+    "gustavo-19": {
+      "id": "gustavo-19",
+      "displayName": "Pedro Nascimento",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "pedro.nascimento@brq.com",
+      "userPrincipalName": "pedro.nascimento@brq.com"
+    },
+    "gustavo-20": {
+      "id": "gustavo-20",
+      "displayName": "Rafaela Araújo",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "rafaela.araujo@brq.com",
+      "userPrincipalName": "rafaela.araujo@brq.com"
+    },
+    "gustavo-21": {
+      "id": "gustavo-21",
+      "displayName": "Ricardo Melo",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "ricardo.melo@brq.com",
+      "userPrincipalName": "ricardo.melo@brq.com"
+    },
+    "gustavo-22": {
+      "id": "gustavo-22",
+      "displayName": "Sandra Barbosa",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "sandra.barbosa@brq.com",
+      "userPrincipalName": "sandra.barbosa@brq.com"
+    },
+    "gustavo-23": {
+      "id": "gustavo-23",
+      "displayName": "Thiago Cardoso",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "thiago.cardoso@brq.com",
+      "userPrincipalName": "thiago.cardoso@brq.com"
+    },
+    "gustavo-24": {
+      "id": "gustavo-24",
+      "displayName": "Amanda Correia",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "amanda.correia@brq.com",
+      "userPrincipalName": "amanda.correia@brq.com"
+    },
+    "gustavo-25": {
+      "id": "gustavo-25",
+      "displayName": "Beatriz Dias",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "beatriz.dias@brq.com",
+      "userPrincipalName": "beatriz.dias@brq.com"
+    },
+    "gustavo-26": {
+      "id": "gustavo-26",
+      "displayName": "Diego Castro",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "diego.castro@brq.com",
+      "userPrincipalName": "diego.castro@brq.com"
+    },
+    "gustavo-27": {
+      "id": "gustavo-27",
+      "displayName": "Elisa Cavalcanti",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "elisa.cavalcanti@brq.com",
+      "userPrincipalName": "elisa.cavalcanti@brq.com"
+    },
+    "gustavo-28": {
+      "id": "gustavo-28",
+      "displayName": "Felipe Freitas",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "felipe.freitas@brq.com",
+      "userPrincipalName": "felipe.freitas@brq.com"
+    },
+    "gustavo-29": {
+      "id": "gustavo-29",
+      "displayName": "Gustavo Lopes",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "gustavo.lopes@brq.com",
+      "userPrincipalName": "gustavo.lopes@brq.com"
+    },
+    "gustavo-30": {
+      "id": "gustavo-30",
+      "displayName": "Isabela Mendes",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "isabela.mendes@brq.com",
+      "userPrincipalName": "isabela.mendes@brq.com"
+    },
+    "gustavo-31": {
+      "id": "gustavo-31",
+      "displayName": "João Nunes",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "joao.nunes@brq.com",
+      "userPrincipalName": "joao.nunes@brq.com"
+    },
+    "gustavo-32": {
+      "id": "gustavo-32",
+      "displayName": "Larissa Teixeira",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "larissa.teixeira@brq.com",
+      "userPrincipalName": "larissa.teixeira@brq.com"
+    },
+    "gustavo-33": {
+      "id": "gustavo-33",
+      "displayName": "Marcos Vieira",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "marcos.vieira@brq.com",
+      "userPrincipalName": "marcos.vieira@brq.com"
+    },
+    "gustavo-34": {
+      "id": "gustavo-34",
+      "displayName": "Natália Monteiro",
+      "jobTitle": "Analista",
+      "department": "Dev",
+      "mail": "natalia.monteiro@brq.com",
+      "userPrincipalName": "natalia.monteiro@brq.com"
+    },
+    "gustavo-35": {
+      "id": "gustavo-35",
+      "displayName": "Paulo Moreira",
+      "jobTitle": "Engenheiro de Software",
+      "department": "Dev",
+      "mail": "paulo.moreira@brq.com",
+      "userPrincipalName": "paulo.moreira@brq.com"
+    },
+    "gustavo-36": {
+      "id": "gustavo-36",
+      "displayName": "Renata Soares",
+      "jobTitle": "Desenvolvedor",
+      "department": "Dev",
+      "mail": "renata.soares@brq.com",
+      "userPrincipalName": "renata.soares@brq.com"
+    },
+    "gustavo-37": {
+      "id": "gustavo-37",
+      "displayName": "Sergio Fernandes",
+      "jobTitle": "Desenvolvedor Sênior",
+      "department": "Dev",
+      "mail": "sergio.fernandes@brq.com",
+      "userPrincipalName": "sergio.fernandes@brq.com"
+    },
+    "gustavo-38": {
+      "id": "gustavo-38",
+      "displayName": "Tatiana Vargas",
+      "jobTitle": "Tech Lead",
+      "department": "Dev",
+      "mail": "tatiana.vargas@brq.com",
+      "userPrincipalName": "tatiana.vargas@brq.com"
+    }
+  },
+  "baselineManagerById": {
+    "ricardo": null,
+    "bruno": "ricardo",
+    "caio": "bruno",
+    "lucas": "bruno",
+    "gustavo": "bruno",
+    "caio-01": "caio",
+    "caio-02": "caio",
+    "caio-03": "caio",
+    "caio-04": "caio",
+    "caio-05": "caio",
+    "caio-06": "caio",
+    "caio-07": "caio",
+    "caio-08": "caio",
+    "caio-09": "caio",
+    "caio-10": "caio",
+    "caio-11": "caio",
+    "caio-12": "caio",
+    "caio-13": "caio",
+    "caio-14": "caio",
+    "caio-15": "caio",
+    "caio-16": "caio",
+    "caio-17": "caio",
+    "caio-18": "caio",
+    "caio-19": "caio",
+    "caio-20": "caio",
+    "caio-21": "caio",
+    "caio-22": "caio",
+    "caio-23": "caio",
+    "caio-24": "caio",
+    "caio-25": "caio",
+    "caio-26": "caio",
+    "caio-27": "caio",
+    "caio-28": "caio",
+    "caio-29": "caio",
+    "caio-30": "caio",
+    "caio-31": "caio",
+    "caio-32": "caio",
+    "caio-33": "caio",
+    "caio-34": "caio",
+    "caio-35": "caio",
+    "caio-36": "caio",
+    "caio-37": "caio",
+    "caio-38": "caio",
+    "caio-39": "caio",
+    "lucas-01": "lucas",
+    "lucas-02": "lucas",
+    "lucas-03": "lucas",
+    "lucas-04": "lucas",
+    "lucas-05": "lucas",
+    "lucas-06": "lucas",
+    "lucas-07": "lucas",
+    "lucas-08": "lucas",
+    "lucas-09": "lucas",
+    "lucas-10": "lucas",
+    "lucas-11": "lucas",
+    "lucas-12": "lucas",
+    "lucas-13": "lucas",
+    "lucas-14": "lucas",
+    "lucas-15": "lucas",
+    "lucas-16": "lucas",
+    "lucas-17": "lucas",
+    "lucas-18": "lucas",
+    "lucas-19": "lucas",
+    "lucas-20": "lucas",
+    "lucas-21": "lucas",
+    "lucas-22": "lucas",
+    "lucas-23": "lucas",
+    "lucas-24": "lucas",
+    "lucas-25": "lucas",
+    "lucas-26": "lucas",
+    "lucas-27": "lucas",
+    "lucas-28": "lucas",
+    "lucas-29": "lucas",
+    "lucas-30": "lucas",
+    "lucas-31": "lucas",
+    "lucas-32": "lucas",
+    "lucas-33": "lucas",
+    "lucas-34": "lucas",
+    "lucas-35": "lucas",
+    "lucas-36": "lucas",
+    "lucas-37": "lucas",
+    "lucas-38": "lucas",
+    "gustavo-01": "gustavo",
+    "gustavo-02": "gustavo",
+    "gustavo-03": "gustavo",
+    "gustavo-04": "gustavo",
+    "gustavo-05": "gustavo",
+    "gustavo-06": "gustavo",
+    "gustavo-07": "gustavo",
+    "gustavo-08": "gustavo",
+    "gustavo-09": "gustavo",
+    "gustavo-10": "gustavo",
+    "gustavo-11": "gustavo",
+    "gustavo-12": "gustavo",
+    "gustavo-13": "gustavo",
+    "gustavo-14": "gustavo",
+    "gustavo-15": "gustavo",
+    "gustavo-16": "gustavo",
+    "gustavo-17": "gustavo",
+    "gustavo-18": "gustavo",
+    "gustavo-19": "gustavo",
+    "gustavo-20": "gustavo",
+    "gustavo-21": "gustavo",
+    "gustavo-22": "gustavo",
+    "gustavo-23": "gustavo",
+    "gustavo-24": "gustavo",
+    "gustavo-25": "gustavo",
+    "gustavo-26": "gustavo",
+    "gustavo-27": "gustavo",
+    "gustavo-28": "gustavo",
+    "gustavo-29": "gustavo",
+    "gustavo-30": "gustavo",
+    "gustavo-31": "gustavo",
+    "gustavo-32": "gustavo",
+    "gustavo-33": "gustavo",
+    "gustavo-34": "gustavo",
+    "gustavo-35": "gustavo",
+    "gustavo-36": "gustavo",
+    "gustavo-37": "gustavo",
+    "gustavo-38": "gustavo"
+  }
+}

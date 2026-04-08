@@ -1,0 +1,19 @@
+# Microsoft Entra (Azure AD) app registration (não obrigatório se MODE=manualtoken)
+TENANT_ID=your-tenant-id-guid
+CLIENT_ID=your-client-id-guid
+
+# MODE: "device" | "clientsecret" | "manualtoken"
+# device = Device Code (dev); clientsecret = Client Secret (prod); manualtoken = token colado do Graph Explorer
+MODE=device
+
+# Only when MODE=clientsecret
+# CLIENT_SECRET=your-client-secret
+
+# Only when MODE=manualtoken — token Bearer copiado do Graph Explorer (Access token)
+# GRAPH_ACCESS_TOKEN=
+
+# Server
+PORT=8787
+
+
+

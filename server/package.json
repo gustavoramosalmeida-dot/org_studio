@@ -1,0 +1,32 @@
+{
+  "name": "org-studio-server",
+  "version": "0.1.0",
+  "description": "Backend: Microsoft Graph org snapshot for Org Studio",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../run-server-graph.ps1",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@azure/identity": "^4.0.0",
+    "@microsoft/microsoft-graph-client": "^3.0.7",
+    "cors": "^2.8.5",
+    "cross-fetch": "^4.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "pptx-automizer": "^0.8.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
