@@ -12,6 +12,20 @@ dist
 dist-ssr
 *.local
 
+# Secrets & local environment (never commit tokens or real tenant secrets)
+.env
+**/.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Local overrides, dumps, scratch
+.env.local
+**/.env.local
+dumps/
+*.dump
+*.sql
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

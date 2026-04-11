@@ -1,19 +1,39 @@
-# Microsoft Entra (Azure AD) app registration (não obrigatório se MODE=manualtoken)
+# =============================================================================
+# Org Studio — servidor (Microsoft Graph)
+# Copie para .env e ajuste. Não commite .env com segredos.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# GRAPH_AUTH_MODE — valores suportados (descomente no máximo UMA linha):
+# -----------------------------------------------------------------------------
+# azure_cli    → Microsoft Graph via Azure CLI no host (EC2/local); sem token no .env
+# GRAPH_AUTH_MODE=azure_cli
+#
+# manualtoken  → token colado (Graph Explorer); preencha GRAPH_ACCESS_TOKEN abaixo
+# GRAPH_AUTH_MODE=manualtoken
+#
+# (tudo comentado) → comportamento legado: use MODE (device | clientsecret | manualtoken)
+# -----------------------------------------------------------------------------
+
+# --- App registration (obrigatório se o token vier de Azure Identity / MODE device ou clientsecret) ---
+# Omita se GRAPH_AUTH_MODE=azure_cli ou se usar só GRAPH_ACCESS_TOKEN (manual).
 TENANT_ID=your-tenant-id-guid
 CLIENT_ID=your-client-id-guid
 
-# MODE: "device" | "clientsecret" | "manualtoken"
-# device = Device Code (dev); clientsecret = Client Secret (prod); manualtoken = token colado do Graph Explorer
+# MODE: device | clientsecret | manualtoken
 MODE=device
 
-# Only when MODE=clientsecret
+# Apenas MODE=clientsecret
 # CLIENT_SECRET=your-client-secret
 
-# Only when MODE=manualtoken — token Bearer copiado do Graph Explorer (Access token)
+# Apenas manualtoken (GRAPH_AUTH_MODE=manualtoken ou MODE=manualtoken, sem azure_cli)
+# Token Bearer sem prefixo "Bearer "
 # GRAPH_ACCESS_TOKEN=
 
-# Server
+# --- Azure CLI (GRAPH_AUTH_MODE=azure_cli) ---
+# Opcional se `az` já está no PATH do processo (Windows/Linux).
+# Ex.: AZURE_CLI_PATH=C:\Program Files\Microsoft SDKs\Azure\CLI2\wbin\az.cmd
+# AZURE_CLI_PATH=
+
+# --- Servidor ---
 PORT=8787
-
-
-

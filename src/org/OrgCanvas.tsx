@@ -1,7 +1,15 @@
 import React, { useCallback, useMemo, useRef, useState, useEffect } from "react";
 import type { LoadOrgFromSnapshotResult } from "../domain/pipeline/loadOrgFromSnapshot.js";
+import type { BoardTimeManualState } from "../lib/boardTimeManual.js";
+import {
+  composeBoardTimeManualView,
+  getEffectiveTimeLeaderForMember,
+  parseTimeLeaderDropId,
+  timeLeaderDropId,
+} from "../lib/boardTimeManual.js";
 import { buildRoleKindById, getOrphanMemberIds } from "../domain/orgSelectors.js";
 import { OrgCard } from "./components/OrgCard.js";
+import type { TimeMemberMenuProps } from "./components/OrgCard.js";
 import { detectDropTarget } from "./dnd/detectDropTarget.js";
 import { SwimlaneSection } from "./levels/SwimlaneSection.js";
 import { groupByLanes } from "./levels/groupByLanes.js";
@@ -10,7 +18,6 @@ export type OrgCanvasProps = {
   orgModel: LoadOrgFromSnapshotResult;
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** Clique em card da swimlane Coordenação: drill-down em nova aba (Graph). */
   onCoordinatorDrilldown?: (id: string) => void;
   collapsedIds: Set<string>;
   onToggleCollapse: (id: string) => void;
@@ -18,6 +25,9 @@ export type OrgCanvasProps = {
   focusVisibleIds?: Set<string> | null;
   focusLayoutRoot?: string | null;
   onReparent: (draggedId: string, newManagerId: string) => void;
+  boardTimeManual?: BoardTimeManualState;
+  onTimeManualMoveTo?: (memberId: string, toLeaderId: string) => void;
+  onTimeManualPromoteCoordinator?: (memberId: string) => void;
   draggingId?: string | null;
   onDraggingIdChange?: (id: string | null) => void;
   presentationMode?: boolean;
@@ -42,12 +52,16 @@ function OrgCanvasInner(props: OrgCanvasProps) {
     focusVisibleIds,
     focusLayoutRoot,
     onReparent,
+    boardTimeManual = { transfers: {}, promotedToCoordinator: {} },
+    onTimeManualMoveTo,
+    onTimeManualPromoteCoordinator,
     onDraggingIdChange,
     containerRef,
   } = props;
 
   const internalRef = useRef<HTMLDivElement>(null);
   const nodeRefs = useRef(new Map<string, HTMLElement>());
+  const dragKindRef = useRef<"team" | "graph">("graph");
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const dragOffsetRef = useRef({ x: 0, y: 0 });
   const [ghostPos, setGhostPos] = useState<{ x: number; y: number } | null>(null);
@@ -72,11 +86,16 @@ function OrgCanvasInner(props: OrgCanvasProps) {
     [orgModel, collapsedIds, focusVisibleIds, focusLayoutRoot, presentationMode]
   );
 
-  const lanes = useMemo(() => groupByLanes(lanesInput), [lanesInput]);
+  const baseLanes = useMemo(() => groupByLanes(lanesInput), [lanesInput]);
+
+  const composed = useMemo(
+    () => composeBoardTimeManualView(baseLanes, orgModel, boardTimeManual),
+    [baseLanes, orgModel, boardTimeManual]
+  );
 
   const topSwimlaneTitle = useMemo(() => {
     if (!presentationMode) return "Topo";
-    switch (lanes.rootRoleKind) {
+    switch (baseLanes.rootRoleKind) {
       case "manager":
         return "Gerente";
       case "coordinator":
@@ -84,9 +103,8 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       default:
         return "Colaborador";
     }
-  }, [presentationMode, lanes.rootRoleKind]);
+  }, [presentationMode, baseLanes.rootRoleKind]);
 
-  /** Classificação por papel (manager/coordinator/member) para órfãos e exibição. */
   const roleById = useMemo(
     () =>
       buildRoleKindById(
@@ -96,52 +114,56 @@ function OrgCanvasInner(props: OrgCanvasProps) {
     [orgModel.byId, orgModel.childrenById]
   );
 
-  /** GESTÃO e COORDENAÇÃO vêm do groupByLanes (role-based). TIME usa timeByLeader/leaderOrder. */
-  const gestaoManagers = lanes.gestao;
-  const coordenacaoIds = lanes.coordenacao;
-  const leadersForTime = lanes.leaderOrder;
-  const directMemberIdsByLeader = lanes.timeByLeader;
+  const gestaoManagers = composed.gestao;
+  const coordenacaoDisplay = composed.coordenacaoDisplay;
+  const leadersForTime = composed.leaderOrder;
+  const directMemberIdsByLeader = composed.timeByLeader;
 
-  /** Todos os ids visíveis no recorte (topo + gestão + coordenação + time por líder). */
   const allVisibleIds = useMemo(
     () =>
       new Set([
-        ...lanes.top,
-        ...lanes.gestao,
-        ...lanes.coordenacao,
-        ...lanes.leaderOrder.flatMap(
-          (l) => lanes.timeByLeader.get(l) ?? []
+        ...baseLanes.top,
+        ...baseLanes.gestao,
+        ...baseLanes.coordenacao,
+        ...baseLanes.leaderOrder.flatMap(
+          (l) => baseLanes.timeByLeader.get(l) ?? []
         ),
       ]),
-    [lanes]
+    [baseLanes]
   );
 
-  /** Members do recorte que não são subordinados diretos de nenhum líder exibido (órfãos). */
   const orphanMembers = useMemo(() => {
     const membersCovered = new Set(
-      lanes.leaderOrder.flatMap((l) => lanes.timeByLeader.get(l) ?? [])
+      composed.leaderOrder.flatMap(
+        (l) => composed.timeByLeader.get(l) ?? []
+      )
     );
-    return getOrphanMemberIds(allVisibleIds, roleById, membersCovered);
-  }, [allVisibleIds, roleById, lanes.leaderOrder, lanes.timeByLeader]);
+    const raw = getOrphanMemberIds(allVisibleIds, roleById, membersCovered);
+    const promoted = new Set(Object.keys(boardTimeManual.promotedToCoordinator));
+    return raw.filter((id) => !promoted.has(id));
+  }, [
+    allVisibleIds,
+    roleById,
+    composed.leaderOrder,
+    composed.timeByLeader,
+    boardTimeManual.promotedToCoordinator,
+  ]);
 
-  const orderedIds = useMemo(
+  /** DnD do grafo (fora do TIME integrante). */
+  const graphOrderedIds = useMemo(
     () => [
-      ...lanes.top,
+      ...composed.top,
       ...gestaoManagers,
-      ...coordenacaoIds,
+      ...coordenacaoDisplay,
       ...orphanMembers,
-      ...lanes.leaderOrder.flatMap(
-        (leaderId) => lanes.timeByLeader.get(leaderId) ?? []
-      ),
     ],
-    [
-      lanes.top,
-      lanes.gestao,
-      lanes.coordenacao,
-      lanes.leaderOrder,
-      lanes.timeByLeader,
-      orphanMembers,
-    ]
+    [composed.top, gestaoManagers, coordenacaoDisplay, orphanMembers]
+  );
+
+  /** Só ids sintéticos do card master TIME — bounding box = coluna inteira. */
+  const teamDropOrderedIds = useMemo(
+    () => leadersForTime.map(timeLeaderDropId),
+    [leadersForTime]
   );
 
   const handleCardPointerDown = useCallback(
@@ -149,6 +171,10 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       if (e.button !== 0) return;
       const el = nodeRefs.current.get(id);
       if (!el) return;
+      const isTeamMember =
+        roleById[id] === "member" &&
+        getEffectiveTimeLeaderForMember(composed.timeByLeader, id) != null;
+      dragKindRef.current = isTeamMember ? "team" : "graph";
       const rect = el.getBoundingClientRect();
       dragOffsetRef.current = {
         x: e.clientX - rect.left,
@@ -160,31 +186,39 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       setGhostPos({ x: e.clientX, y: e.clientY });
       (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     },
-    [onDraggingIdChange]
+    [onDraggingIdChange, roleById, composed.timeByLeader]
   );
 
   useEffect(() => {
     if (!draggingId) return;
+    const kind = dragKindRef.current;
     const onMove = (e: PointerEvent) => {
       setGhostPos({ x: e.clientX, y: e.clientY });
+      const ids = kind === "team" ? teamDropOrderedIds : graphOrderedIds;
       const targetId = detectDropTarget(
         e.clientX,
         e.clientY,
-        orderedIds,
+        ids,
         nodeRefs.current,
         draggingId
       );
       setDropTargetId(targetId);
     };
     const onUp = (e: PointerEvent) => {
+      const ids = kind === "team" ? teamDropOrderedIds : graphOrderedIds;
       const targetId = detectDropTarget(
         e.clientX,
         e.clientY,
-        orderedIds,
+        ids,
         nodeRefs.current,
         draggingId
       );
-      if (targetId) {
+      if (kind === "team" && onTimeManualMoveTo) {
+        const leaderId = targetId ? parseTimeLeaderDropId(targetId) : null;
+        if (leaderId) {
+          window.setTimeout(() => onTimeManualMoveTo(draggingId, leaderId), 0);
+        }
+      } else if (kind === "graph" && targetId) {
         window.setTimeout(() => onReparent(draggingId, targetId), 0);
       }
       setDraggingId(null);
@@ -198,10 +232,57 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, [draggingId, orderedIds, onReparent, onDraggingIdChange]);
+  }, [
+    draggingId,
+    graphOrderedIds,
+    teamDropOrderedIds,
+    onReparent,
+    onTimeManualMoveTo,
+    onDraggingIdChange,
+  ]);
+
+  const buildTimeMenu = useCallback(
+    (memberId: string): TimeMemberMenuProps | undefined => {
+      if (!onTimeManualMoveTo || !onTimeManualPromoteCoordinator) return undefined;
+      const currentLeaderId =
+        getEffectiveTimeLeaderForMember(composed.timeByLeader, memberId) ?? "";
+      const moveTargets = composed.moveDestinationLeaderIds
+        .filter((lid) => lid !== currentLeaderId)
+        .map((lid) => ({
+          id: lid,
+          name: orgModel.byId.get(lid)?.displayName ?? lid,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      return {
+        moveTargets,
+        currentLeaderId,
+        onMoveTo: (toLeaderId: string) => onTimeManualMoveTo(memberId, toLeaderId),
+        onBecomeCoordinator: () => onTimeManualPromoteCoordinator(memberId),
+        transferHighlight: Boolean(boardTimeManual.transfers[memberId]?.wasTransferred),
+      };
+    },
+    [
+      onTimeManualMoveTo,
+      onTimeManualPromoteCoordinator,
+      composed.timeByLeader,
+      composed.moveDestinationLeaderIds,
+      orgModel.byId,
+      boardTimeManual.transfers,
+    ]
+  );
 
   const renderCard = useCallback(
-    (id: string, options?: { avatarSize?: number; coordinatorDrilldown?: boolean }) => {
+    (
+      id: string,
+      options?: {
+        avatarSize?: number;
+        coordinatorDrilldown?: boolean;
+        draggable?: boolean;
+        transferHighlight?: boolean;
+        coordinatorPromotedHighlight?: boolean;
+        timeMemberMenu?: TimeMemberMenuProps;
+      }
+    ) => {
       const person = orgModel.byId.get(id);
       const hasChildren = (orgModel.childrenById.get(id)?.length ?? 0) > 0;
       const isCollapsed = collapsedIds.has(id);
@@ -212,6 +293,7 @@ function OrgCanvasInner(props: OrgCanvasProps) {
               onSelect(nid);
             }
           : onSelect;
+      const draggable = options?.draggable !== false;
       return (
         <OrgCard
           key={id}
@@ -224,9 +306,12 @@ function OrgCanvasInner(props: OrgCanvasProps) {
           onToggleCollapse={onToggleCollapse}
           onSelect={selectHandler}
           registerNodeEl={registerNodeEl}
-          draggable={true}
-          onPointerDown={handleCardPointerDown}
+          draggable={draggable}
+          onPointerDown={draggable ? handleCardPointerDown : undefined}
           dropTarget={dropTargetId === id}
+          transferHighlight={options?.transferHighlight ?? false}
+          coordinatorPromotedHighlight={options?.coordinatorPromotedHighlight ?? false}
+          timeMemberMenu={options?.timeMemberMenu}
           avatarSize={options?.avatarSize}
         />
       );
@@ -256,18 +341,16 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       <div
         className={`flex flex-col p-4 md:p-6 lg:p-8 ${presentationMode ? "gap-8" : "gap-6"}`}
       >
-        {/* TOPO / título por papel do root em apresentação */}
         <SwimlaneSection
           title={topSwimlaneTitle}
-          subtitle={`${lanes.top.length} ${lanes.top.length === 1 ? "pessoa" : "pessoas"}`}
+          subtitle={`${composed.top.length} ${composed.top.length === 1 ? "pessoa" : "pessoas"}`}
           presentationMode={presentationMode}
         >
           <div className="flex flex-wrap gap-3">
-            {lanes.top.map((id) => renderCard(id, { avatarSize: 64 }))}
+            {composed.top.map((cid) => renderCard(cid, { avatarSize: 64 }))}
           </div>
         </SwimlaneSection>
 
-        {/* GESTÃO: em apresentação só aparece se houver tier (lanes.gestao não vazio) */}
         {(!presentationMode || gestaoManagers.length > 0) && (
           <SwimlaneSection
             title="Gestão"
@@ -275,25 +358,29 @@ function OrgCanvasInner(props: OrgCanvasProps) {
             presentationMode={presentationMode}
           >
             <div className="flex flex-wrap gap-3">
-              {gestaoManagers.map((id) => renderCard(id, { avatarSize: 64 }))}
+              {gestaoManagers.map((cid) => renderCard(cid, { avatarSize: 64 }))}
             </div>
           </SwimlaneSection>
         )}
 
-        {/* COORDENAÇÃO: role coordinator (subordinados todos members) */}
         <SwimlaneSection
           title="Coordenação"
-          subtitle={`${coordenacaoIds.length} ${coordenacaoIds.length === 1 ? "pessoa" : "pessoas"}`}
+          subtitle={`${coordenacaoDisplay.length} ${coordenacaoDisplay.length === 1 ? "pessoa" : "pessoas"}`}
           presentationMode={presentationMode}
         >
           <div className="flex flex-wrap gap-3">
-            {coordenacaoIds.map((id) =>
-              renderCard(id, { avatarSize: 64, coordinatorDrilldown: true })
+            {coordenacaoDisplay.map((cid) =>
+              renderCard(cid, {
+                avatarSize: 64,
+                coordinatorDrilldown: true,
+                coordinatorPromotedHighlight: Boolean(
+                  boardTimeManual.promotedToCoordinator[cid]?.wasPromotedToCoordinator
+                ),
+              })
             )}
           </div>
         </SwimlaneSection>
 
-        {/* SEM LÍDER: members do recorte que não são subordinados diretos de nenhum líder exibido */}
         {orphanMembers.length > 0 && (
           <SwimlaneSection
             title="Sem líder (dados incompletos)"
@@ -304,12 +391,11 @@ function OrgCanvasInner(props: OrgCanvasProps) {
               Essas pessoas não estão vinculadas como subordinado direto de nenhum líder do recorte atual.
             </p>
             <div className="flex flex-wrap gap-3">
-              {orphanMembers.map((id) => renderCard(id, { avatarSize: 48 }))}
+              {orphanMembers.map((cid) => renderCard(cid, { avatarSize: 48 }))}
             </div>
           </SwimlaneSection>
         )}
 
-        {/* TIME: coluna por líder (manager ou coordinator) que tem pelo menos 1 member direto; lista só members diretos */}
         <SwimlaneSection
           title="Time"
           subtitle={`${leadersForTime.reduce(
@@ -321,17 +407,31 @@ function OrgCanvasInner(props: OrgCanvasProps) {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {leadersForTime.map((leaderId) => {
               const memberIds = directMemberIdsByLeader.get(leaderId) ?? [];
-              if (memberIds.length === 0) return null;
+              const isEmptyManual =
+                memberIds.length === 0 && boardTimeManual.promotedToCoordinator[leaderId];
+              if (memberIds.length === 0 && !isEmptyManual) return null;
               const leaderPerson = orgModel.byId.get(leaderId);
               const leaderName = leaderPerson?.displayName ?? leaderId;
               const leaderJob = leaderPerson?.jobTitle ?? "";
               const isLeaderCollapsed = collapsedIds.has(leaderId);
+              const headerPromoted = Boolean(
+                boardTimeManual.promotedToCoordinator[leaderId]?.wasPromotedToCoordinator
+              );
+              const masterDropId = timeLeaderDropId(leaderId);
+              const masterDropActive = dropTargetId === masterDropId;
               return (
                 <div
                   key={leaderId}
-                  className="min-w-0 rounded-2xl border border-brq-border bg-brq-card px-3 py-3 shadow-sm"
+                  ref={(el) => registerNodeEl(masterDropId, el)}
+                  className={`flex min-h-[140px] min-w-0 flex-col rounded-2xl border px-3 py-3 shadow-sm transition-[box-shadow,background-color,border-color] ${
+                    masterDropActive
+                      ? "z-10 border-emerald-500/70 bg-emerald-50/70 ring-2 ring-emerald-500/50 shadow-lg"
+                      : headerPromoted
+                        ? "border-violet-300/60 bg-violet-50/30"
+                        : "border-brq-border bg-brq-card"
+                  }`}
                 >
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="truncate text-sm font-semibold text-brq-text">
                         {leaderName}
@@ -340,13 +440,27 @@ function OrgCanvasInner(props: OrgCanvasProps) {
                         <div className="text-xs text-gray-500">{leaderJob}</div>
                       )}
                     </div>
-                    <span className="shrink-0 rounded-full bg-brq-blue/10 px-2 py-0.5 text-xs font-medium text-brq-blue">
+                    <span
+                      className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                        headerPromoted
+                          ? "bg-violet-600/15 text-violet-900"
+                          : "bg-brq-blue/10 text-brq-blue"
+                      }`}
+                    >
                       {memberIds.length} {memberIds.length === 1 ? "pessoa" : "pessoas"}
                     </span>
                   </div>
                   {!isLeaderCollapsed && (
-                    <div className="space-y-2">
-                      {memberIds.map((id) => renderCard(id))}
+                    <div className="min-h-0 flex-1 space-y-2">
+                      {memberIds.map((mid) =>
+                        renderCard(mid, {
+                          draggable: true,
+                          timeMemberMenu: buildTimeMenu(mid),
+                          transferHighlight: Boolean(
+                            boardTimeManual.transfers[mid]?.wasTransferred
+                          ),
+                        })
+                      )}
                     </div>
                   )}
                 </div>
@@ -374,6 +488,10 @@ function OrgCanvasInner(props: OrgCanvasProps) {
             onToggleCollapse={() => {}}
             onSelect={() => {}}
             registerNodeEl={() => {}}
+            transferHighlight={Boolean(boardTimeManual.transfers[draggingId]?.wasTransferred)}
+            coordinatorPromotedHighlight={Boolean(
+              boardTimeManual.promotedToCoordinator[draggingId]?.wasPromotedToCoordinator
+            )}
           />
         </div>
       )}

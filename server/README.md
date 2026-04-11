@@ -12,8 +12,9 @@ Serviço Node/Express que busca o organograma no Microsoft Graph e devolve um **
   src/
     index.ts              # Express app, rotas, CORS
     graph/
-      auth.ts             # DeviceCodeCredential / ClientSecretCredential
-      client.ts           # Cliente Microsoft Graph
+      auth.ts             # Resolução do modo de token + credenciais Azure Identity
+      graphTokenProvider.ts # Manual / Azure CLI / credential — interface GraphTokenProvider
+      client.ts           # Cliente Microsoft Graph (token via provider)
       fetchOrgSnapshot.ts  # BFS via directReports → Snapshot
     types/
       snapshot.ts         # Person, Snapshot
@@ -24,12 +25,14 @@ Serviço Node/Express que busca o organograma no Microsoft Graph e devolve um **
 
 | Variável             | Obrigatório | Descrição |
 |----------------------|-------------|-----------|
-| `TENANT_ID`          | Sim*        | GUID do tenant Azure AD / Entra (* não obrigatório se MODE=manualtoken) |
-| `CLIENT_ID`          | Sim*        | GUID do App registration (* não obrigatório se MODE=manualtoken) |
+| `GRAPH_AUTH_MODE`    | Não         | Se definido: `manualtoken` (token em `GRAPH_ACCESS_TOKEN`) ou `azure_cli` (token via Azure CLI no host). Se omitido, o modo de token segue `MODE` (manualtoken vs device/clientsecret). |
+| `TENANT_ID`          | Sim*        | GUID do tenant (* não obrigatório se token manual ou `azure_cli`) |
+| `CLIENT_ID`          | Sim*        | GUID do App registration (* idem) |
 | `CLIENT_SECRET`      | Só se MODE=clientsecret | Secret do app |
-| `GRAPH_ACCESS_TOKEN`  | Só se MODE=manualtoken | Token Bearer copiado do Graph Explorer |
+| `GRAPH_ACCESS_TOKEN`  | Só modo manualtoken | Token Bearer (Graph Explorer ou script legado); **não** é necessário em `GRAPH_AUTH_MODE=azure_cli` |
 | `MODE`               | Não (default: device) | `device`, `clientsecret` ou `manualtoken` |
 | `PORT`               | Não (default: 8787) | Porta HTTP |
+| `AZURE_CLI_PATH`     | Não         | Caminho do executável `az` se não estiver no `PATH` do processo |
 
 ## Como rodar em DEV (Device Code)
 
@@ -90,7 +93,7 @@ Atalho para apresentação ou teste rápido: use um token copiado do [Microsoft 
 
    ```env
    MODE=manualtoken
-   GRAPH_ACCESS_TOKEN=eyJ0eXAiOiJKV1QiLCJub25jZSI6...  # cole o token aqui (sem "Bearer ")
+   GRAPH_ACCESS_TOKEN=<cole o Access token do Graph Explorer, sem "Bearer ">
    PORT=8787
    ```
 
@@ -98,11 +101,11 @@ Atalho para apresentação ou teste rápido: use um token copiado do [Microsoft 
 
 **Observação:** o token expira em cerca de 1 hora. Quando o Graph retornar 401, o backend responde com **401** e a mensagem: *"Token expirado ou inválido. Gere um novo no Graph Explorer (Access token)."* — basta colar um token novo no `.env` e reiniciar (ou usar MODE=device/clientsecret para não depender de colar token).
 
-## Rodar via PowerShell (sem copiar token)
+## Rodar via PowerShell (sem copiar token no .env)
 
-Para não precisar copiar o token do Graph Explorer manualmente, use o script que obtém o token via **Azure CLI** e já sobe o backend com `MODE=manualtoken`.
+O script `run-server-graph.ps1` na raiz do projeto sobe o servidor com `GRAPH_AUTH_MODE=azure_cli`: o **backend** obtém o token chamando a Azure CLI no host (com cache em memória), alinhado ao desenho recomendado para EC2.
 
-**Pré-requisito:** [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) instalado (não precisa de App Registration).
+**Pré-requisito:** [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) instalada e autenticada (`az login`).
 
 1. Na **raiz do repositório**, no PowerShell:
 
@@ -110,11 +113,7 @@ Para não precisar copiar o token do Graph Explorer manualmente, use o script qu
    .\run-server-graph.ps1
    ```
 
-2. O script:
-   - Faz `az login` (abre o navegador se você ainda não estiver logado).
-   - Obtém o token com: `az account get-access-token --resource https://graph.microsoft.com/`
-   - Define `MODE=manualtoken`, `GRAPH_ACCESS_TOKEN` e `PORT=8787` no ambiente.
-   - Executa `npm run dev` dentro de `/server`.
+2. O script verifica `az account get-access-token --resource-type ms-graph`, define `GRAPH_AUTH_MODE=azure_cli` (sem `GRAPH_ACCESS_TOKEN` no ambiente) e executa `npm run dev` em `/server`.
 
 3. Teste em outro terminal:
 
@@ -123,14 +122,25 @@ Para não precisar copiar o token do Graph Explorer manualmente, use o script qu
    curl "http://localhost:8787/api/org/snapshot?rootEmail=SEU_EMAIL&max=120"
    ```
 
-**Dica:** Se você tiver mais de uma conta/tenant, fixe o tenant antes de rodar o script:
+**Dica:** Com várias contas/tenants, fixe o tenant antes:
 
 ```powershell
 az login --tenant SEU_TENANT_ID
 .\run-server-graph.ps1
 ```
 
-O token continua expirando (~1h); quando der 401, feche o servidor (Ctrl+C) e rode `.\run-server-graph.ps1` de novo para obter um token novo.
+Renovação de token é tratada pelo servidor (cache + chamadas à CLI quando perto do vencimento). Se a CLI perder a sessão, autentique de novo no host.
+
+## Deploy na AWS EC2 (token via Azure CLI)
+
+Instruções objetivas: [docs/EC2-AZURE-CLI-GRAPH.md](./docs/EC2-AZURE-CLI-GRAPH.md) (instalação da CLI, login humano vs service principal, variáveis de ambiente).
+
+No **Windows**, o backend invoca a CLI com `shell` habilitado para o `az` resolver corretamente no `PATH` (equivalente ao comando documentado). Em serviços sem `az` no `PATH`, defina `AZURE_CLI_PATH` (veja `.env.example`).
+
+## Pré-GitHub / segredos
+
+- Não commite `.env`, `.env.local` nem dumps com dados reais — o `.gitignore` do projeto ignora `.env`, `**/.env`, `.env.*` (exceto `*.env.example`), `dumps/` e `*.dump` / `*.sql`.
+- Use só `.env.example` como modelo; tokens reais ficam fora do repositório.
 
 ## Endpoints
 
@@ -183,7 +193,7 @@ curl "http://localhost:8787/api/org/snapshot?rootEmail=seu.email@empresa.com&max
 - **401** — Token do Graph expirado ou inválido (ex.: MODE=manualtoken). Gere um novo no Graph Explorer.
 - **404** — Nenhum usuário encontrado com o e-mail/UPN informado.
 - **500** — Erro ao falar com o Graph; ou (só MODE=manualtoken) `GRAPH_ACCESS_TOKEN` não informado no `.env`. Detalhe só em modo desenvolvimento.
-- **503** — Backend não configurado (faltam TENANT_ID/CLIENT_ID ou GRAPH_ACCESS_TOKEN conforme o MODE).
+- **503** — Backend não configurado (faltam credenciais conforme o modo); ou falha da Azure CLI no host em `GRAPH_AUTH_MODE=azure_cli` (CLI ausente / não autenticada).
 
 ## Integração com o front (Org Studio)
 

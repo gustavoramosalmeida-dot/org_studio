@@ -1,3 +1,5 @@
+import type { BoardTimeManualState } from "./boardTimeManual.js";
+
 const PREFIX = "org-studio:";
 
 function get<T>(key: string, parse: (s: string) => T): T | null {
@@ -66,4 +68,36 @@ export function getUseDomainModel(): boolean {
 
 export function setUseDomainModel(value: boolean): void {
   set("useDomainModel", String(value));
+}
+
+export function getBoardTimeManual(snapshotId: string): BoardTimeManualState {
+  const raw = get(`boardTimeManual:${snapshotId}`, (s) => s);
+  if (raw == null) return { transfers: {}, promotedToCoordinator: {} };
+  try {
+    const o = JSON.parse(raw) as unknown;
+    if (!o || typeof o !== "object" || Array.isArray(o)) return { transfers: {}, promotedToCoordinator: {} };
+    const x = o as Record<string, unknown>;
+    const transfers = x.transfers;
+    const promoted = x.promotedToCoordinator;
+    return {
+      transfers:
+        transfers && typeof transfers === "object" && !Array.isArray(transfers)
+          ? (transfers as BoardTimeManualState["transfers"])
+          : {},
+      promotedToCoordinator:
+        promoted && typeof promoted === "object" && !Array.isArray(promoted)
+          ? (promoted as BoardTimeManualState["promotedToCoordinator"])
+          : {},
+    };
+  } catch {
+    return { transfers: {}, promotedToCoordinator: {} };
+  }
+}
+
+export function setBoardTimeManual(snapshotId: string, state: BoardTimeManualState): void {
+  try {
+    set(`boardTimeManual:${snapshotId}`, JSON.stringify(state));
+  } catch {
+    // ignore
+  }
 }

@@ -1,7 +1,12 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import { isGraphConfigured } from "./graph/auth.js";
+import {
+  getEffectiveGraphAuthMode,
+  graphTokenExpiredUserHint,
+  isGraphConfigured,
+} from "./graph/auth.js";
+import { AzureCliGraphAuthError } from "./graph/graphTokenProvider.js";
 import { fetchOrgSnapshot } from "./graph/fetchOrgSnapshot.js";
 import pptRoutes from "./routes/ppt.js";
 import graphRoutes from "./routes/graph.js";
@@ -31,12 +36,15 @@ app.get("/api/health", (_req, res) => {
 /** Validação: modo de auth e se o token (manualtoken) está definido. Não expõe o token. */
 app.get("/api/auth/status", (_req, res) => {
   const mode = (process.env.MODE ?? "device").toLowerCase();
+  const graphAuthMode = getEffectiveGraphAuthMode();
   const tokenSet =
-    mode === "manualtoken" && Boolean((process.env.GRAPH_ACCESS_TOKEN ?? "").trim());
+    graphAuthMode === "manualtoken" &&
+    Boolean((process.env.GRAPH_ACCESS_TOKEN ?? "").trim());
   res.json({
     ok: true,
     mode,
-    tokenSet: mode === "manualtoken" ? tokenSet : undefined,
+    graphAuthMode,
+    tokenSet: graphAuthMode === "manualtoken" ? tokenSet : undefined,
   });
 });
 
@@ -59,8 +67,10 @@ app.get("/api/org/snapshot", async (req, res) => {
     max = Math.min(Math.max(1, Math.floor(n)), 2000);
   }
 
-  const mode = (process.env.MODE ?? "device").toLowerCase();
-  if (mode === "manualtoken" && !(process.env.GRAPH_ACCESS_TOKEN ?? "").trim()) {
+  if (
+    getEffectiveGraphAuthMode() === "manualtoken" &&
+    !(process.env.GRAPH_ACCESS_TOKEN ?? "").trim()
+  ) {
     res.status(500).json({
       error: "GRAPH_ACCESS_TOKEN não informado no .env",
     });
@@ -79,6 +89,12 @@ app.get("/api/org/snapshot", async (req, res) => {
     const snapshot = await fetchOrgSnapshot(String(rootEmail).trim(), max);
     res.json(snapshot);
   } catch (err) {
+    if (err instanceof AzureCliGraphAuthError) {
+      res.status(503).json({
+        error: err.message,
+      });
+      return;
+    }
     const message = err instanceof Error ? err.message : String(err);
     const statusCode = (err as { statusCode?: number }).statusCode;
     if (message === "ROOT_NOT_FOUND") {
@@ -87,7 +103,7 @@ app.get("/api/org/snapshot", async (req, res) => {
     }
     if (message === "GRAPH_401" || statusCode === 401 || String(message).includes("401")) {
       res.status(401).json({
-        error: "Token expirado ou inválido. Gere um novo no Graph Explorer (Access token).",
+        error: graphTokenExpiredUserHint(),
       });
       return;
     }
@@ -103,7 +119,7 @@ app.use("/api/ppt", pptRoutes);
 app.use("/api/graph", graphRoutes);
 
 app.listen(PORT, () => {
-  const mode = (process.env.MODE ?? "device").toLowerCase();
+  const graphAuth = getEffectiveGraphAuthMode();
   console.log(`Org Studio server listening on http://localhost:${PORT}`);
   console.log(`  Health: GET http://localhost:${PORT}/api/health`);
   console.log(
@@ -112,15 +128,19 @@ app.listen(PORT, () => {
   console.log(`  PPT: POST http://localhost:${PORT}/api/ppt/generate`);
   console.log(`  PDF: POST http://localhost:${PORT}/api/ppt/generate-pdf`);
   console.log(`  Photo: GET http://localhost:${PORT}/api/graph/users/:id/photo?size=96x96`);
-  if (mode === "manualtoken" && isGraphConfigured()) {
+  if (graphAuth === "manualtoken" && isGraphConfigured()) {
     const len = (process.env.GRAPH_ACCESS_TOKEN ?? "").length;
     console.log(`  [manualtoken] Token carregado (${len} caracteres). Pronto para Atualizar do Graph.`);
   }
+  if (graphAuth === "azure_cli") {
+    console.log("  [azure_cli] Token Microsoft Graph será obtido via Azure CLI no host (cache em memória).");
+  }
   if (!isGraphConfigured()) {
-    const m = (process.env.MODE ?? "device").toLowerCase();
-    if (m === "manualtoken") {
-      console.warn("  [AVISO] GRAPH_ACCESS_TOKEN não definido. Defina no .env para usar MODE=manualtoken.");
-    } else {
+    if (graphAuth === "manualtoken") {
+      console.warn(
+        "  [AVISO] GRAPH_ACCESS_TOKEN não definido. Defina no .env para modo manualtoken."
+      );
+    } else if (graphAuth === "credential") {
       console.warn(
         "  [AVISO] TENANT_ID ou CLIENT_ID não definidos. Configure o .env (veja .env.example) para usar Atualizar do Graph."
       );

@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { fetchUserPhotoWithFallback } from "../graph/photo.js";
-import { isGraphConfigured } from "../graph/auth.js";
+import { graphTokenExpiredUserHint, isGraphConfigured } from "../graph/auth.js";
+import { AzureCliGraphAuthError } from "../graph/graphTokenProvider.js";
 import { getPhotoIdentityType, isValidPhotoIdentity } from "../graph/photoIdentity.js";
 
 const router = Router();
@@ -134,7 +135,8 @@ router.get("/users/:id/photo", async (req: Request, res: Response) => {
       reason: "graph_not_configured",
     });
     res.status(503).json({
-      error: "Graph not configured. Set GRAPH_ACCESS_TOKEN (manualtoken) or TENANT_ID/CLIENT_ID.",
+      error:
+        "Graph not configured. Set GRAPH_ACCESS_TOKEN (manualtoken), GRAPH_AUTH_MODE=azure_cli with Azure CLI on the host, or TENANT_ID/CLIENT_ID.",
     });
     return;
   }
@@ -169,6 +171,23 @@ router.get("/users/:id/photo", async (req: Request, res: Response) => {
     res.setHeader("Cache-Control", "private, max-age=21600");
     res.send(fetched.buffer!);
   } catch (err) {
+    if (err instanceof AzureCliGraphAuthError) {
+      logPhotoLine({
+        ...logBase(),
+        valid: true,
+        type: identityType,
+        cache: "-",
+        graph: "null",
+        tried: "-",
+        graphUrlPath: "-",
+        ms: 0,
+        bytes: 0,
+        result: "no_photo",
+        reason: "azure_cli_auth",
+      });
+      res.status(503).json({ error: err.message });
+      return;
+    }
     const message = err instanceof Error ? err.message : String(err);
     logPhotoLine({
       ...logBase(),
@@ -186,7 +205,7 @@ router.get("/users/:id/photo", async (req: Request, res: Response) => {
     });
     if (message.includes("401") || (err as { statusCode?: number }).statusCode === 401) {
       res.status(401).json({
-        error: "Token expirado ou inválido. Gere um novo no Graph Explorer.",
+        error: graphTokenExpiredUserHint(),
       });
       return;
     }

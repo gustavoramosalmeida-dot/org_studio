@@ -5,12 +5,21 @@ import { toPng } from "html-to-image";
 import { parseSnapshot, type Snapshot } from "./domain/snapshot";
 import { loadOrgFromSnapshot, type LoadOrgFromSnapshotResult } from "./domain/pipeline/loadOrgFromSnapshot.js";
 import { buildTreePure } from "./domain/org/buildTree.js";
+import {
+  buildPromoteToCoordinatorMeta,
+  buildTeamTransferMeta,
+  parseTimeLeaderDropId,
+  pruneBoardTimeManual,
+  type BoardTimeManualState,
+} from "./lib/boardTimeManual.js";
 import { isDescendant, reparentDataset } from "./lib/graphOps.js";
 import { OrgCanvas } from "./org/OrgCanvas";
 import { OrgSearch } from "./org/OrgSearch";
 import { subtreePlusPathToRoot } from "./lib/subtreeFocus.js";
 import {
+  getBoardTimeManual,
   getCollapsedIds,
+  setBoardTimeManual as persistBoardTimeManual,
   setCollapsedIds as persistCollapsedIds,
   getPresentationMode,
   setPresentationMode as persistPresentationMode,
@@ -160,6 +169,9 @@ export default function App() {
   const [focusRootId, setFocusRootId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [reparentError, setReparentError] = useState<string | null>(null);
+  const [boardTimeManual, setBoardTimeManual] = useState<BoardTimeManualState>(() =>
+    getBoardTimeManual(DEMO.snapshotId)
+  );
   const [graphRootEmail, setGraphRootEmail] = useState(
     () => urlBoot.rootEmail ?? getStoredGraphRootEmail()
   );
@@ -221,6 +233,26 @@ export default function App() {
   useEffect(() => {
     persistSearchQuery(searchQuery);
   }, [searchQuery]);
+
+  useEffect(() => {
+    if (!orgModel) return;
+    const baseLanes = groupByLanes({
+      roots: orgModel.roots,
+      childrenById: orgModel.childrenById,
+      byId: orgModel.byId,
+      collapsedIds: new Set(),
+      visibleIds: null,
+      presentationMode: false,
+    });
+    const stored = getBoardTimeManual(snapshot.snapshotId);
+    setBoardTimeManual(pruneBoardTimeManual(stored, orgModel, baseLanes));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- apenas troca de snapshot
+  }, [snapshot.snapshotId]);
+
+  useEffect(() => {
+    persistBoardTimeManual(snapshot.snapshotId, boardTimeManual);
+  }, [snapshot.snapshotId, boardTimeManual]);
+
   useEffect(() => {
     if (urlBoot.hasOverrides) return;
     persistInspectorVisible(inspectorVisible);
@@ -369,6 +401,7 @@ export default function App() {
     (draggedIdArg: string, newManagerId: string) => {
       if (!orgModel) return;
       setDraggingId(null);
+      if (parseTimeLeaderDropId(newManagerId)) return;
       if (draggedIdArg === newManagerId) {
         setReparentError("Não pode soltar em si mesmo.");
         return;
@@ -493,6 +526,89 @@ export default function App() {
       orgModel.childrenById
     );
   }, [orgModel, focusRootId]);
+
+  const handleTimeManualMoveTo = useCallback(
+    (memberId: string, toLeaderId: string) => {
+      if (!orgModel) return;
+      const baseLanes = groupByLanes({
+        roots: orgModel.roots,
+        childrenById: orgModel.childrenById,
+        byId: orgModel.byId,
+        collapsedIds,
+        visibleIds: focusState?.visibleIds ?? null,
+        presentationMode,
+      });
+      setBoardTimeManual((prev) => {
+        const result = buildTeamTransferMeta({
+          memberId,
+          toLeaderId,
+          orgModel,
+          baseLanes,
+          previousByMember: prev.transfers,
+          promotedToCoordinator: prev.promotedToCoordinator,
+        });
+        if (!result.ok) {
+          if (result.reason === "invalid") {
+            queueMicrotask(() => setReparentError(result.message));
+          } else {
+            queueMicrotask(() => setReparentError(null));
+          }
+          return prev;
+        }
+        queueMicrotask(() => setReparentError(null));
+        return pruneBoardTimeManual(
+          {
+            ...prev,
+            transfers: { ...prev.transfers, [memberId]: result.meta },
+          },
+          orgModel,
+          baseLanes
+        );
+      });
+    },
+    [orgModel, collapsedIds, focusState?.visibleIds, presentationMode]
+  );
+
+  const handleTimeManualPromoteCoordinator = useCallback(
+    (memberId: string) => {
+      if (!orgModel) return;
+      const baseLanes = groupByLanes({
+        roots: orgModel.roots,
+        childrenById: orgModel.childrenById,
+        byId: orgModel.byId,
+        collapsedIds,
+        visibleIds: focusState?.visibleIds ?? null,
+        presentationMode,
+      });
+      setBoardTimeManual((prev) => {
+        const result = buildPromoteToCoordinatorMeta({
+          memberId,
+          orgModel,
+          baseLanes,
+          transfers: prev.transfers,
+          promotedToCoordinator: prev.promotedToCoordinator,
+        });
+        if (!result.ok) {
+          queueMicrotask(() => setReparentError(result.message));
+          return prev;
+        }
+        queueMicrotask(() => setReparentError(null));
+        const { [memberId]: _dropTransfer, ...restTransfers } = prev.transfers;
+        return pruneBoardTimeManual(
+          {
+            transfers: restTransfers,
+            promotedToCoordinator: {
+              ...prev.promotedToCoordinator,
+              [memberId]: result.meta,
+            },
+          },
+          orgModel,
+          baseLanes
+        );
+      });
+    },
+    [orgModel, collapsedIds, focusState?.visibleIds, presentationMode]
+  );
 
   const captureExportPng = useCallback(
     async (
@@ -1087,6 +1203,9 @@ export default function App() {
               selectedId={selectedId}
               onSelect={setSelectedId}
               onCoordinatorDrilldown={handleCoordinatorDrilldown}
+              boardTimeManual={boardTimeManual}
+              onTimeManualMoveTo={handleTimeManualMoveTo}
+              onTimeManualPromoteCoordinator={handleTimeManualPromoteCoordinator}
               onReparent={onReparent}
               draggingId={draggingId}
               onDraggingIdChange={setDraggingId}

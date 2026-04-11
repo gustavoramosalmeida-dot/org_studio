@@ -1,5 +1,6 @@
 # run-server-graph.ps1
-# Token Microsoft Graph via Azure CLI + backend MODE=manualtoken. Uso: npm run dev:graph
+# Sobe o backend com token Microsoft Graph obtido no host via Azure CLI (GRAPH_AUTH_MODE=azure_cli).
+# Uso: npm run dev:graph
 $ErrorActionPreference = 'Stop'
 
 $serverPath = Join-Path $PSScriptRoot 'server'
@@ -15,20 +16,17 @@ if (-not $azCmd) {
     exit 1
 }
 
-Write-Host "==> Obtendo token do Microsoft Graph (Azure CLI)..." -ForegroundColor Cyan
-$token = az account get-access-token --resource-type ms-graph --query accessToken -o tsv
+Write-Host "==> Verificando Azure CLI (token Graph sera obtido pelo servidor, com cache)..." -ForegroundColor Cyan
+az account get-access-token --resource-type ms-graph --query accessToken -o tsv | Out-Null
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERRO] Falha ao obter token. Autentique-se: az login" -ForegroundColor Red
     exit 1
 }
-if ([string]::IsNullOrWhiteSpace($token)) {
-    Write-Host "[ERRO] Token vazio. Autentique-se: az login" -ForegroundColor Red
-    exit 1
-}
 
-$env:MODE = 'manualtoken'
-$env:GRAPH_ACCESS_TOKEN = $token
-Remove-Variable -Name token -ErrorAction SilentlyContinue
+# Mesmo desenho da EC2: backend chama Azure CLI; sem GRAPH_ACCESS_TOKEN no ambiente
+$env:GRAPH_AUTH_MODE = 'azure_cli'
+Remove-Item Env:GRAPH_ACCESS_TOKEN -ErrorAction SilentlyContinue
+Remove-Item Env:MODE -ErrorAction SilentlyContinue
 
 if ([string]::IsNullOrWhiteSpace([string]$env:PORT)) {
     $env:PORT = '8787'
@@ -46,9 +44,7 @@ else {
     Write-Host "[AVISO] CA corporativa nao encontrada em: $caPath (opcional)" -ForegroundColor Yellow
 }
 
-$tokLen = $env:GRAPH_ACCESS_TOKEN.Length
-Write-Host "Token obtido (comprimento: $tokLen). MODE=manualtoken PORT=$($env:PORT)" -ForegroundColor Green
-Write-Host "Subindo npm run dev em server..." -ForegroundColor Green
+Write-Host "GRAPH_AUTH_MODE=azure_cli PORT=$($env:PORT) — subindo npm run dev em server..." -ForegroundColor Green
 
 Push-Location -LiteralPath $serverPath
 try {
