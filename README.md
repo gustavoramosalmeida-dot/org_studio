@@ -6,7 +6,7 @@ Frontend para visualização e edição de organograma (snapshot JSON). Consome 
 
 Em **desenvolvimento** (`npm run dev`), o Vite faz **proxy** de `/api` para `http://localhost:8787`. O padrão é usar URLs relativas (sem `VITE_GRAPH_BACKEND_URL`), assim o browser trata API e fotos como **mesma origem** — necessário para **Gerar PPT** (`toPng` sem canvas “tainted”).
 
-Para apontar direto para outro host (cross-origin), crie `.env` a partir de `.env.example` e defina `VITE_GRAPH_BACKEND_URL` (ex.: `http://localhost:8787` ou URL de staging). Reinicie o `npm run dev`.
+Por omissão o frontend usa **`/api`** na mesma origem (proxy Vite em dev; Nginx em produção na EC2). Só precisa de `.env` com `VITE_GRAPH_BACKEND_URL` se o frontend e a API estiverem em **origens diferentes** (ex.: teste cross-origin). Reinicie o `npm run dev` após alterar `.env`.
 
 ### Estrutura (raiz `org_studio`)
 

@@ -8,9 +8,13 @@ describe("App inspector toggle", () => {
     localStorage.removeItem("org-studio:inspectorVisible");
   });
 
-  it("oculta e mostra o painel Inspector no modo normal (atalho teclado)", async () => {
+  it("mostra e oculta o painel Inspector no modo normal (atalho teclado)", async () => {
     const user = userEvent.setup();
     render(<App />);
+    // Em testes/produção o padrão sem localStorage é fechado
+    expect(screen.queryByRole("complementary", { name: /inspector/i })).not.toBeInTheDocument();
+
+    await user.keyboard("{i}");
     expect(screen.getByRole("complementary", { name: /inspector/i })).toBeInTheDocument();
 
     await user.keyboard("{i}");

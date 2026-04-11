@@ -51,9 +51,19 @@ export function setSearchQuery(value: string): void {
   set("searchQuery", value);
 }
 
+/**
+ * Persistido em `org-studio:inspectorVisible`.
+ * Sem valor salvo: Inspector **aberto** só em `vite` dev (`npm run dev`), não em build de produção nem em Vitest
+ * (`MODE === "test"`), para EC2/prod iniciarem fechados e testes não dependerem do painel visível.
+ */
 export function getInspectorVisible(): boolean {
   const v = get("inspectorVisible", (s) => s);
-  if (v == null) return true;
+  if (v == null) {
+    const env = typeof import.meta !== "undefined" ? import.meta.env : undefined;
+    const devUi =
+      env?.DEV === true && env?.MODE !== "test" && env?.PROD !== true;
+    return devUi;
+  }
   return v === "true";
 }
 

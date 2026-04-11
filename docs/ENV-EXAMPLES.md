@@ -4,7 +4,7 @@ Há **dois** modelos versionados, em pastas diferentes — isso evita misturar v
 
 | Ficheiro | Projeto | Conteúdo típico |
 |----------|---------|------------------|
-| [`../.env.example`](../.env.example) | **Frontend** (Vite / React) | `VITE_GRAPH_BACKEND_URL`, notas de `NODE_EXTRA_CA_CERTS` para o cliente de dev |
+| [`../.env.example`](../.env.example) | **Frontend** (Vite / React) | Opcional: `VITE_GRAPH_BACKEND_URL` só para API noutro host; omissão = **`/api`** relativo (dev + EC2) |
 | [`../server/.env.example`](../server/.env.example) | **Backend** (Express / Graph) | `GRAPH_AUTH_MODE`, `MODE`, `TENANT_ID`, `CLIENT_ID`, `GRAPH_ACCESS_TOKEN`, `PORT`, `AZURE_CLI_PATH` |
 
 ## Uso

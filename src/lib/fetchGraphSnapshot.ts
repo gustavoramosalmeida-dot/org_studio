@@ -34,7 +34,7 @@ export async function fetchGraphSnapshot(
   } catch (err) {
     if (isNetworkError(err)) {
       throw new Error(
-        "Não foi possível conectar ao servidor. Verifique se o backend está rodando (ex.: http://localhost:8787) e CORS."
+        "Não foi possível conectar ao servidor. Confirme que o backend está em execução e que o proxy expõe /api (Vite em dev ou Nginx em produção)."
       );
     }
     throw err;
