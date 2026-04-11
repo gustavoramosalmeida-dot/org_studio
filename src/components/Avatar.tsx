@@ -1,5 +1,6 @@
-import { useState, useMemo } from "react";
-import { GRAPH_BACKEND_URL } from "../config.js";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { resolvePhotoIdentity } from "../lib/photoIdentity.js";
+import { getCachedPhotoDataUrl } from "../lib/useAvatarPhotoPrefetch.js";
 
 export type AvatarProps = {
   /** User ID (GUID) or UPN/email for the photo API (idOrUpn). Prefer UPN/email when available. */
@@ -11,6 +12,21 @@ export type AvatarProps = {
   /** Requested photo size from Graph (e.g. "48x48", "96x96"). Default 48x48 for lists. */
   photoSize?: string;
   className?: string;
+  /**
+   * Se false, não monta `<img>` (só iniciais). Útil no export PPT em massa (membros do time).
+   */
+  showPhoto?: boolean;
+  /** Offscreen / export: use `eager` para não depender de lazy-load fora da viewport. */
+  loading?: "eager" | "lazy";
+  /**
+   * `direct`: `<img src="/api/graph/...">` (UI normal).
+   * `prefetch`: só lê data URL do cache (warmup em `App`); export PPT.
+   */
+  photoStrategy?: "direct" | "prefetch";
+  /**
+   * Export PPT: incrementar após `prefetchMany` no App para reler `getCachedPhotoDataUrl`.
+   */
+  pptPrefetchEpoch?: number;
 };
 
 function getInitials(name: string): string {
@@ -23,8 +39,8 @@ function getInitials(name: string): string {
 }
 
 /**
- * Avatar: photo from backend proxy or fallback circle with initials.
- * Uses stable src (no cache-buster) so the browser and backend cache reduce repeated requests.
+ * Avatar: foto quando identidade válida; iniciais sempre embaixo.
+ * `prefetch`: data URL só do cache (warmup orquestrado no App).
  */
 export function Avatar({
   id,
@@ -32,40 +48,109 @@ export function Avatar({
   size = 36,
   photoSize = "48x48",
   className = "",
+  showPhoto = true,
+  loading = "lazy",
+  photoStrategy = "direct",
+  pptPrefetchEpoch = 0,
 }: AvatarProps) {
-  const [hasError, setHasError] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+
+  const identity = useMemo(() => resolvePhotoIdentity(id), [id]);
 
   const photoUrl = useMemo(() => {
-    if (!id || id.trim() === "") return null;
-    return `${GRAPH_BACKEND_URL}/api/graph/users/${encodeURIComponent(id)}/photo?size=${photoSize}`;
-  }, [id, photoSize]);
+    if (!showPhoto || !identity || photoStrategy === "prefetch") return null;
+    return `/api/graph/users/${encodeURIComponent(identity)}/photo?size=${encodeURIComponent(photoSize)}&src=ui`;
+  }, [identity, photoSize, showPhoto, photoStrategy]);
+
+  /** Só para `direct`: reset ao trocar URL. */
+  const directUrlKey = photoStrategy === "direct" ? photoUrl ?? "" : "";
+  useEffect(() => {
+    setImgLoaded(false);
+    setImgFailed(false);
+  }, [identity, photoStrategy, directUrlKey]);
+
+  const cachedPrefetchUrl = useMemo(() => {
+    if (photoStrategy !== "prefetch" || !showPhoto || !identity) return null;
+    return getCachedPhotoDataUrl(identity, photoSize);
+  }, [photoStrategy, showPhoto, identity, photoSize, pptPrefetchEpoch]);
 
   const initials = useMemo(() => getInitials(name ?? ""), [name]);
 
-  const showFallback = hasError || !photoUrl;
+  const showImgDirect = photoStrategy === "direct" && Boolean(photoUrl && !imgFailed);
+  const showImgPrefetch =
+    photoStrategy === "prefetch" &&
+    showPhoto &&
+    Boolean(cachedPrefetchUrl) &&
+    !imgFailed;
 
-  if (showFallback) {
-    return (
+  const showImg = showImgDirect || showImgPrefetch;
+  const imgSrc =
+    photoStrategy === "prefetch" ? cachedPrefetchUrl ?? "" : photoUrl ?? "";
+
+  const prefetchImgVisible = photoStrategy === "prefetch" && showImgPrefetch;
+
+  /** Imagem em cache: `onLoad` pode não disparar de novo (Strict Mode / remount). */
+  const syncLoadedIfComplete = useCallback(() => {
+    const el = imgRef.current;
+    if (!el || imgFailed) return;
+    if (el.complete && el.naturalHeight > 0) {
+      setImgLoaded(true);
+    }
+  }, [imgFailed]);
+
+  useLayoutEffect(() => {
+    syncLoadedIfComplete();
+  }, [directUrlKey, imgSrc, showImg, syncLoadedIfComplete]);
+
+  const photoCoversAvatar =
+    !imgFailed &&
+    (prefetchImgVisible || (photoStrategy === "direct" && imgLoaded && showImgDirect));
+
+  return (
+    <div
+      className={`relative shrink-0 overflow-hidden rounded-full ${className}`}
+      style={{ width: size, height: size }}
+      title={name || undefined}
+      aria-label={name ? `Avatar de ${name}` : undefined}
+    >
       <div
-        className={`flex shrink-0 items-center justify-center rounded-full bg-gray-300 text-brq-text font-semibold ${className}`}
-        style={{ width: size, height: size, fontSize: Math.max(10, size * 0.4) }}
+        className={`absolute inset-0 z-0 flex items-center justify-center bg-gray-300 text-brq-text font-semibold transition-opacity duration-150 ${
+          photoCoversAvatar ? "opacity-0" : "opacity-100"
+        }`}
+        style={{ fontSize: Math.max(10, size * 0.4) }}
         aria-hidden
       >
         {initials}
       </div>
-    );
-  }
-
-  return (
-    <img
-      src={photoUrl!}
-      alt={`Foto de ${name || id}`}
-      width={size}
-      height={size}
-      className={`shrink-0 rounded-full object-cover ${className}`}
-      loading="lazy"
-      decoding="async"
-      onError={() => setHasError(true)}
-    />
+      {showImg && imgSrc ? (
+        <img
+          ref={imgRef}
+          src={imgSrc}
+          alt={
+            prefetchImgVisible || imgLoaded ? `Foto de ${name || identity}` : ""
+          }
+          width={size}
+          height={size}
+          className={`absolute inset-0 z-[1] h-full w-full rounded-full object-cover ${
+            prefetchImgVisible
+              ? "opacity-100"
+              : `transition-opacity duration-150 ${imgLoaded ? "opacity-100" : "opacity-0"}`
+          }`}
+          loading={loading}
+          decoding={prefetchImgVisible ? "sync" : "async"}
+          crossOrigin={photoStrategy === "prefetch" ? undefined : "anonymous"}
+          referrerPolicy="no-referrer"
+          onLoad={() => {
+            setImgLoaded(true);
+          }}
+          onError={() => {
+            setImgFailed(true);
+            setImgLoaded(false);
+          }}
+        />
+      ) : null}
+    </div>
   );
 }

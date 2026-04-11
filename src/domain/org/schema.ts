@@ -3,6 +3,9 @@ import { z } from "zod";
 export const OrgPersonSchema = z.object({
   id: z.string().min(1),
   displayName: z.string().min(1),
+  mail: z.string().nullable().optional(),
+  userPrincipalName: z.string().nullable().optional(),
+  photoIdentity: z.string().nullable().optional(),
   email: z.string().optional(),
   jobTitle: z.string().optional(),
   department: z.string().optional(),

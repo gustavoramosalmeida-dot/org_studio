@@ -1,5 +1,3 @@
 # Brand assets
 
-- **`brq-logo-white.svg`** – Logo BRQ em branco para header escuro (usado por padrão).
-- Para usar PNG com transparência (ex.: logo oficial): adicione `brq-logo-white.png` e altere o import em `BrqHeader.tsx` para:
-  `import brqLogo from "../assets/brand/brq-logo-white.png";`
+- **`brq-logo-official.svg`** — Logo BRQ no formato publicado em [brq.com](https://www.brq.com/) (`wp-content/uploads/sites/8/2026/02/brq-logo.svg`). Uso em fundos claros (header claro do Org Studio).

@@ -43,3 +43,37 @@ Os placeholders devem existir **no slide** (não só no layout/master) e ser nom
 - Resposta: arquivo `.pptx` com `Content-Disposition: attachment; filename="org-YYYYMMDD-HHMM.pptx"`.
 
 Payloads até 15 MB são aceitos para a imagem em base64.
+
+---
+
+## Gerar PDF (sem template PPTX)
+
+O endpoint **`POST /api/ppt/generate-pdf`** gera um **PDF de 2 páginas** (960×540 pt, estilo 16:9) com `pdf-lib`: capa (título, subtítulo, data) e página de conteúdo com cabeçalho fixo + meta + imagem do organograma (PNG em *contain*, centralizada). Não usa o arquivo `.pptx`, portanto **não há textos “fantasma”** do template.
+
+- **Body:** o mesmo JSON do PPT (`title`, `subtitle`, `date`, `meta`, `chartPngBase64`, etc.).
+- **Resposta:** `Content-Type: application/pdf`, `Content-Disposition: attachment; filename="org-YYYYMMDD-HHMM.pdf"`.
+- **Avisos:** opcionalmente `X-Pdf-Warnings` (base64 JSON), por exemplo quando não há PNG (`Sem imagem do organograma`).
+
+No frontend, use o botão **Gerar PDF** no header (mesmo fluxo de captura `toPng` do canvas que o PPT).
+
+### Smoke test manual (PDF)
+
+1. Suba o servidor: `cd server && npm run dev`.
+2. Envie um POST mínimo (PowerShell exemplo):
+
+```powershell
+$body = '{"title":"Teste","subtitle":"Sub","date":"10 de abril de 2026","meta":"Pessoas: 1"}'
+Invoke-RestMethod -Uri "http://localhost:8787/api/ppt/generate-pdf" -Method POST -Body $body -ContentType "application/json" -OutFile "$env:TEMP\org-smoke.pdf"
+```
+
+3. Abra o PDF: deve ter **2 páginas**, texto legível sem sobreposição; se incluir `chartPngBase64` (PNG em base64), a imagem deve caber na segunda página.
+
+### Smoke rápido (arquivo em disco)
+
+No diretório `server`:
+
+```bash
+npx tsx src/pdf/generatePdf.smoke.ts
+```
+
+Escreve um PDF em pasta temp e imprime o caminho no console.

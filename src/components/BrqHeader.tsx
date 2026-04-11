@@ -8,19 +8,19 @@ export type BrqHeaderProps = {
 
 export function BrqHeader({ left, center, right }: BrqHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur">
-      <div className="h-16 px-4 flex items-center gap-3">
-        <div className="flex items-center gap-3 shrink-0">
+    <header className="sticky top-0 z-40 border-b border-brq-border/80 bg-white/95 shadow-sm backdrop-blur">
+      <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
+        <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 sm:gap-3">
           {left}
         </div>
 
-        <div className="flex-1 min-w-0 flex items-center justify-center">
-          <div className="flex items-center gap-2 overflow-hidden">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-start gap-2 lg:justify-center">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center justify-start gap-2 lg:justify-center">
             {center}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           {right}
         </div>
       </div>

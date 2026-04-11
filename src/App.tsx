@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { toPng } from "html-to-image";
 
 import { parseSnapshot, type Snapshot } from "./domain/snapshot";
@@ -15,14 +16,77 @@ import {
   setPresentationMode as persistPresentationMode,
   getSearchQuery,
   setSearchQuery as persistSearchQuery,
+  getInspectorVisible,
+  setInspectorVisible as persistInspectorVisible,
 } from "./lib/persistState.js";
 import { fetchGraphSnapshot } from "./lib/fetchGraphSnapshot.js";
+import {
+  buildTeamViewUrl,
+  isValidRootEmail,
+  parseOrgStudioSearchParams,
+} from "./lib/urlSessionOverrides.js";
+import { writeTeamViewSnapshot } from "./lib/teamViewSnapshot.js";
 import { GRAPH_BACKEND_URL } from "./config.js";
 import { BrqHeader } from "./components/BrqHeader.js";
-import brqLogo from "./assets/brand/brq-logo-white.svg";
+import { BrqHeaderBrand } from "./components/BrqHeaderBrand.js";
+import { GraphUpdateBlockingModal } from "./components/GraphUpdateBlockingModal.js";
 import { Avatar } from "./components/Avatar.js";
+import { getPhotoIdentityForExport } from "./lib/photoIdentity.js";
+import { OrgPptExportRenderer, type OrgPptExportVariant } from "./export/OrgPptExportRenderer.js";
+import { buildPptV2PagePlans } from "./export/buildPptV2Plan.js";
+import { groupByLanes } from "./org/levels/groupByLanes.js";
+import { waitForImages, type WaitForImagesOptions } from "./export/waitForImages.js";
+import { assertPngNotTransparent, PngTransparentError } from "./export/assertPngNotTransparent.js";
+import { prefetchMany } from "./lib/useAvatarPhotoPrefetch.js";
+import {
+  downloadBlob,
+  ensureExportResponseBlob,
+  EXPORT_FILE_EMPTY_OR_INVALID,
+} from "./utils/downloadBlob.js";
 
 const GRAPH_EMAIL_KEY = "org-studio:graphRootEmail";
+
+/** Data URL mínimo (anti-captura 1×1 / falha silenciosa). */
+const MIN_PPT_CAPTURE_CHARS = 50_000;
+
+const PPT_EXPORT_MIN_W = 800;
+const PPT_EXPORT_MIN_H = 400;
+
+/** Best-effort: não bloqueia export com muitos avatares (timeout curto + limite de decode). */
+const PPT_EXPORT_WAIT_IMAGES = {
+  timeoutMs: 2200,
+  mode: "best-effort",
+  maxImagesToDecode: 40,
+} as const satisfies WaitForImagesOptions;
+
+const PPT_EXPORT_PHOTO_SIZE = "96x96";
+const PPT_WARMUP_CONCURRENCY = 6;
+const PPT_WARMUP_BUDGET_MS = 1800;
+
+const toPngSafeOpts = {
+  cacheBust: true,
+  pixelRatio: 2,
+  backgroundColor: "#ffffff",
+  style: {
+    left: "0px",
+    top: "0px",
+    transform: "none",
+  },
+} as const;
+
+function formatErr(err: unknown): string {
+  if (err instanceof PngTransparentError) return err.message;
+  if (err instanceof Error) return err.message;
+  if (typeof err === "string") return err;
+  if (typeof Event !== "undefined" && err instanceof Event) {
+    return "Falha na captura ou na interface; tente novamente.";
+  }
+  try {
+    return JSON.stringify(err);
+  } catch {
+    return String(err);
+  }
+}
 
 function getStoredGraphRootEmail(): string {
   try {
@@ -30,11 +94,6 @@ function getStoredGraphRootEmail(): string {
   } catch {
     return "";
   }
-}
-
-function isValidRootEmail(email: string): boolean {
-  const t = email.trim();
-  return t.includes("@") && t.includes(".") && t.length > 4;
 }
 
 const DEMO: Snapshot = {
@@ -82,6 +141,8 @@ function computeSearchMatches(
 const isDev = typeof import.meta !== "undefined" && import.meta.env?.DEV === true;
 
 export default function App() {
+  const urlBoot = useMemo(() => parseOrgStudioSearchParams(), []);
+
   const [snapshot, setSnapshot] = useState<Snapshot>(DEMO);
   const [orgModel, setOrgModel] = useState<LoadOrgFromSnapshotResult | null>(() =>
     loadOrgFromSnapshot(DEMO)
@@ -89,67 +150,124 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(DEMO.rootId);
   const [searchQuery, setSearchQuery] = useState(getSearchQuery);
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() => new Set(getCollapsedIds()));
-  const [presentationMode, setPresentationMode] = useState(getPresentationMode);
+  const [presentationMode, setPresentationMode] = useState(
+    () => urlBoot.presentation ?? getPresentationMode()
+  );
+  const [inspectorVisible, setInspectorVisible] = useState(
+    () => (urlBoot.inspector !== undefined ? urlBoot.inspector : getInspectorVisible())
+  );
   const [warningsOpen, setWarningsOpen] = useState(false);
   const [focusRootId, setFocusRootId] = useState<string | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [reparentError, setReparentError] = useState<string | null>(null);
-  const [graphRootEmail, setGraphRootEmail] = useState(getStoredGraphRootEmail);
+  const [graphRootEmail, setGraphRootEmail] = useState(
+    () => urlBoot.rootEmail ?? getStoredGraphRootEmail()
+  );
   const [graphLoading, setGraphLoading] = useState(false);
   const [graphError, setGraphError] = useState<string | null>(null);
   const [lastGraphUpdatedAt, setLastGraphUpdatedAt] = useState<Date | null>(null);
   const [pptLoading, setPptLoading] = useState(false);
-  const [pptToast, setPptToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
+  const [pptToast, setPptToast] = useState<{
+    message: string;
+    type: "success" | "error" | "info";
+  } | null>(null);
   const canvasSectionRef = useRef<HTMLDivElement>(null);
+  const pptExportRef = useRef<HTMLDivElement>(null);
+  const [pptExportVariant, setPptExportVariant] = useState<OrgPptExportVariant | null>(null);
+  const [pptPrefetchEpoch, setPptPrefetchEpoch] = useState(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
-  const [overflowOpen, setOverflowOpen] = useState(false);
   const buildTreeWorkerRef = useRef<Worker | null>(null);
   const buildTreeRequestIdRef = useRef(0);
   const lastReparentDatasetRef = useRef<unknown>(null);
   const didAutoFetchRef = useRef(false);
+  const leaderPhotoDebugSnapshotRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isDev || import.meta.env.MODE === "test" || !orgModel || !snapshot) return;
+    if (leaderPhotoDebugSnapshotRef.current === snapshot.snapshotId) return;
+    leaderPhotoDebugSnapshotRef.current = snapshot.snapshotId;
+
+    const lanes = groupByLanes({
+      roots: orgModel.roots,
+      childrenById: orgModel.childrenById,
+      byId: orgModel.byId,
+      collapsedIds: new Set(),
+      visibleIds: null,
+      presentationMode: true,
+    });
+    const ids = [...new Set([...lanes.top, ...lanes.gestao, ...lanes.coordenacao])];
+    if (ids.length === 0) return;
+
+    const rows = ids.map((id) => {
+      const p = orgModel.byId.get(id);
+      return {
+        displayName: p?.displayName ?? id,
+        mail: p?.mail ?? "—",
+        userPrincipalName: p?.userPrincipalName ?? "—",
+        chosenIdentity: getPhotoIdentityForExport(p, id) || "—",
+      };
+    });
+    console.info("[Org Studio] DEV — líderes (foto): UPN > mail > GUID");
+    console.table(rows);
+  }, [orgModel, snapshot]);
 
   useEffect(() => {
     persistCollapsedIds(Array.from(collapsedIds));
   }, [collapsedIds]);
   useEffect(() => {
+    if (urlBoot.hasOverrides) return;
     persistPresentationMode(presentationMode);
-  }, [presentationMode]);
+  }, [presentationMode, urlBoot.hasOverrides]);
   useEffect(() => {
     persistSearchQuery(searchQuery);
   }, [searchQuery]);
-
   useEffect(() => {
-    if (presentationMode && overflowOpen) {
-      setOverflowOpen(false);
-    }
-  }, [presentationMode, overflowOpen]);
+    if (urlBoot.hasOverrides) return;
+    persistInspectorVisible(inspectorVisible);
+  }, [inspectorVisible, urlBoot.hasOverrides]);
+
+  const showInspector = !presentationMode && inspectorVisible;
 
   useEffect(() => {
     function handleGlobalKeydown(e: KeyboardEvent) {
       if (e.defaultPrevented) return;
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
       if (e.key === "/" && !e.altKey && !e.ctrlKey && !e.metaKey) {
-        const target = e.target as HTMLElement | null;
-        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
-          return;
-        }
+        if (inEditable) return;
         const input = searchInputRef.current;
         if (!input) return;
         e.preventDefault();
         input.focus();
         input.select?.();
+        return;
+      }
+      if (
+        (e.key === "i" || e.key === "I") &&
+        !e.altKey &&
+        !e.ctrlKey &&
+        !e.metaKey
+      ) {
+        if (inEditable) return;
+        if (presentationMode) return;
+        e.preventDefault();
+        setInspectorVisible((v) => !v);
       }
     }
     window.addEventListener("keydown", handleGlobalKeydown);
     return () => window.removeEventListener("keydown", handleGlobalKeydown);
-  }, []);
+  }, [presentationMode]);
 
   useEffect(() => {
+    if (urlBoot.hasOverrides) return;
     try {
       if (graphRootEmail !== "") localStorage.setItem(GRAPH_EMAIL_KEY, graphRootEmail);
     } catch {
       /* ignore */
     }
-  }, [graphRootEmail]);
+  }, [graphRootEmail, urlBoot.hasOverrides]);
 
   useEffect(() => {
     if (typeof Worker === "undefined") return;
@@ -288,18 +406,7 @@ export default function App() {
     [orgModel]
   );
 
-  async function onImportFile(file: File) {
-    const text = await file.text();
-    const json = JSON.parse(text);
-    const parsed = parseSnapshot(json);
-    setSnapshot(parsed);
-    setOrgModel(loadOrgFromSnapshot(parsed));
-    setSelectedId(parsed.rootId);
-    setCollapsedIds(new Set());
-    setFocusRootId(null);
-  }
-
-  async function handleFetchGraph() {
+  const handleFetchGraph = useCallback(async () => {
     const email = graphRootEmail.trim();
     if (!isValidRootEmail(email)) {
       setGraphError("Informe um email válido (ex: user@company.com).");
@@ -321,16 +428,41 @@ export default function App() {
     } finally {
       setGraphLoading(false);
     }
-  }
+  }, [graphRootEmail]);
 
-  /** Ao montar: se existir email salvo, fazer auto-fetch para alinhar visão ao root do email. */
+  const handleCoordinatorDrilldown = useCallback(
+    (id: string) => {
+      writeTeamViewSnapshot(snapshot);
+      const fullscreen =
+        typeof document !== "undefined" && Boolean(document.fullscreenElement);
+      const url = buildTeamViewUrl(id, {
+        presentation: presentationMode,
+        fullscreen,
+      });
+      window.open(url, "_blank", "noopener,noreferrer");
+    },
+    [snapshot, presentationMode]
+  );
+
+  /**
+   * Montagem: email salvo → auto-fetch 1x; ou URL com rootEmail + autoUpdate=1 → auto-fetch 1x.
+   * Com overrides na URL sem autoUpdate, não busca automaticamente.
+   */
   useEffect(() => {
+    if (didAutoFetchRef.current) return;
     const email = graphRootEmail.trim();
     if (!email) return;
-    if (didAutoFetchRef.current) return;
+
+    if (urlBoot.hasOverrides) {
+      if (!urlBoot.autoUpdate) return;
+      didAutoFetchRef.current = true;
+      void handleFetchGraph();
+      return;
+    }
+
     didAutoFetchRef.current = true;
     void handleFetchGraph();
-  }, [graphRootEmail]);
+  }, [graphRootEmail, urlBoot.hasOverrides, urlBoot.autoUpdate, handleFetchGraph]);
 
   function goToFirstMatch() {
     if (!orgModel) return;
@@ -362,7 +494,125 @@ export default function App() {
     );
   }, [orgModel, focusRootId]);
 
-  async function handleGeneratePpt() {
+  const captureExportPng = useCallback(
+    async (
+      variant: OrgPptExportVariant,
+      options?: {
+        slideLabel?: string;
+        photoIdentities?: string[];
+        warmupBudgetMs?: number;
+      }
+    ): Promise<{ dataUrl: string; failedSrcs: string[] }> => {
+      flushSync(() => setPptExportVariant(variant));
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      await new Promise<void>((r) => setTimeout(r, 250));
+      const el = pptExportRef.current;
+      if (!el) {
+        throw new Error("Área de exportação PPT indisponível.");
+      }
+
+      const rect = el.getBoundingClientRect();
+      if (rect.width < PPT_EXPORT_MIN_W || rect.height < PPT_EXPORT_MIN_H) {
+        throw new Error(
+          `exportRoot colapsou (${Math.round(rect.width)}×${Math.round(rect.height)}). Esperado ≥ ${PPT_EXPORT_MIN_W}×${PPT_EXPORT_MIN_H}.`
+        );
+      }
+
+      const budgetMs = options?.warmupBudgetMs ?? PPT_WARMUP_BUDGET_MS;
+      if (options?.photoIdentities && options.photoIdentities.length > 0) {
+        const warm = await prefetchMany(options.photoIdentities, PPT_EXPORT_PHOTO_SIZE, {
+          concurrency: PPT_WARMUP_CONCURRENCY,
+          budgetMs,
+        });
+        if (
+          import.meta.env.DEV &&
+          import.meta.env.MODE !== "test" &&
+          options.slideLabel
+        ) {
+          console.info(
+            `[PPT] slide ${options.slideLabel} warmup ok=${warm.ok} none=${warm.none} pending=${warm.pending} budgetMs=${budgetMs}`
+          );
+        }
+        flushSync(() => setPptPrefetchEpoch((e) => e + 1));
+      }
+
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+      const { failedSrcs } = await waitForImages(el, PPT_EXPORT_WAIT_IMAGES);
+
+      if (
+        import.meta.env.DEV &&
+        import.meta.env.MODE !== "test" &&
+        options?.slideLabel
+      ) {
+        const imgs = [...el.querySelectorAll("img")] as HTMLImageElement[];
+        let ok = 0;
+        let fail = 0;
+        let pending = 0;
+        for (const img of imgs) {
+          if (!img.complete) pending += 1;
+          else if (img.naturalWidth === 0) fail += 1;
+          else ok += 1;
+        }
+        console.info(
+          `[PPT] slide ${options.slideLabel} imgs ok=${ok} fail=${fail} pending=${pending}`
+        );
+      }
+
+      await new Promise<void>((r) => requestAnimationFrame(() => r()));
+
+      const runCapture = async (): Promise<string> => {
+        let dataUrl = await toPng(el, { ...toPngSafeOpts });
+        if (dataUrl.length < MIN_PPT_CAPTURE_CHARS) {
+          await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+          dataUrl = await toPng(el, { ...toPngSafeOpts });
+        }
+        if (dataUrl.length < MIN_PPT_CAPTURE_CHARS) {
+          throw new Error("Falha ao capturar organograma para PPT. Tente novamente.");
+        }
+        await assertPngNotTransparent(dataUrl);
+        return dataUrl;
+      };
+
+      try {
+        let dataUrl = await runCapture();
+        return { dataUrl, failedSrcs };
+      } catch (first) {
+        if (first instanceof PngTransparentError) {
+          console.warn("[PPT export] PNG transparente; tentando captura novamente…");
+          try {
+            await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+            const dataUrl = await runCapture();
+            return { dataUrl, failedSrcs };
+          } catch (second) {
+            const imgSrcs = [...el.querySelectorAll("img")].map(
+              (img) => (img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src
+            );
+            console.error("[PPT export] Falha em toPng / captura (após retry)", {
+              first,
+              second,
+              failedSrcs,
+              imgSrcsNoDupe: [...new Set(imgSrcs)].filter(Boolean),
+            });
+            throw second;
+          }
+        }
+        const imgSrcs = [...el.querySelectorAll("img")].map(
+          (img) => (img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src
+        );
+        console.error("[PPT export] Falha em toPng / captura", {
+          err: first,
+          failedSrcs,
+          imgSrcsNoDupe: [...new Set(imgSrcs)].filter(Boolean),
+        });
+        throw first;
+      }
+    },
+    []
+  );
+
+  async function handleGeneratePpt(_event?: unknown): Promise<void> {
+    void _event;
     if (!snapshot || !orgModel) {
       setPptToast({ message: "Carregue um snapshot antes de gerar PPT.", type: "error" });
       setTimeout(() => setPptToast(null), 4000);
@@ -370,27 +620,124 @@ export default function App() {
     }
     setPptLoading(true);
     setPptToast(null);
-    let chartPngBase64: string | undefined;
-    try {
-      const el = canvasSectionRef.current;
-      if (el) {
-        chartPngBase64 = await toPng(el, { cacheBust: true });
-      }
-    } catch (err) {
-      console.warn("Export PNG for PPT failed, continuing without image", err);
-    }
+
     const rootPerson = snapshot.peopleById[snapshot.rootId];
     const rootName = rootPerson?.displayName ?? "";
     const rootEmail =
-      rootPerson?.mail ?? rootPerson?.userPrincipalName ?? graphRootEmail ?? "";
+      rootPerson?.userPrincipalName ?? rootPerson?.mail ?? graphRootEmail ?? "";
     const peopleCount = Object.keys(snapshot.peopleById).length;
     const edgesCount = Object.values(snapshot.baselineManagerById).filter(Boolean).length;
     const now = new Date();
     const dateFormatted = now.toLocaleDateString("pt-BR", { day: "2-digit", month: "long", year: "numeric" });
     const meta = [rootEmail && `Root: ${rootName || rootEmail}`, snapshot.snapshotId && `Snapshot: ${snapshot.snapshotId}`, `Pessoas: ${peopleCount}`, `Relações: ${edgesCount}`].filter(Boolean).join("  •  ");
+
+    const title = "Org Studio — Organograma";
+    const subtitle = "Snapshot Microsoft Graph";
+    const plans = buildPptV2PagePlans(
+      orgModel,
+      snapshot,
+      {
+        title,
+        subtitle,
+      },
+      { exportPhotoMode: "all" }
+    );
+
+    type PagePayload =
+      | {
+          kind: "manager_overview";
+          title: string;
+          subtitle: string;
+          meta: string;
+          pngBase64: string;
+        }
+      | {
+          kind: "coordinator";
+          title: string;
+          subtitle: string;
+          meta: string;
+          pngBase64: string;
+          coordinatorName: string;
+        };
+
+    const pages: PagePayload[] = [];
+    const photoFailedSrcsSeen = new Set<string>();
+
+    try {
+      for (let pageIndex = 0; pageIndex < plans.length; pageIndex++) {
+        const plan = plans[pageIndex]!;
+        const variant: OrgPptExportVariant =
+          plan.kind === "manager_overview"
+            ? { kind: "manager_overview" }
+            : { kind: "coordinator", coordinatorId: plan.coordinatorId };
+        const pageLabel =
+          plan.kind === "manager_overview"
+            ? "visão gerente/coordenadores"
+            : `coordenador "${plan.coordinatorName}" (${plan.coordinatorId})`;
+        try {
+          const { dataUrl: pngBase64, failedSrcs } = await captureExportPng(variant, {
+            slideLabel: `${pageIndex + 1}/${plans.length}`,
+            photoIdentities: plan.photoIdentities,
+            warmupBudgetMs: PPT_WARMUP_BUDGET_MS,
+          });
+          if (failedSrcs.length > 0) {
+            console.warn(`[PPT export] Slide ${pageIndex + 1}: fotos com falha (lista):`, failedSrcs);
+            for (const s of failedSrcs) {
+              if (s) photoFailedSrcsSeen.add(s);
+            }
+          }
+          if (plan.kind === "manager_overview") {
+            pages.push({
+              kind: "manager_overview",
+              title: plan.title,
+              subtitle: plan.subtitle,
+              meta: plan.meta,
+              pngBase64,
+            });
+          } else {
+            pages.push({
+              kind: "coordinator",
+              title: plan.title,
+              subtitle: plan.subtitle,
+              meta: plan.meta,
+              pngBase64,
+              coordinatorName: plan.coordinatorName,
+            });
+          }
+        } catch (inner) {
+          const el = pptExportRef.current;
+          const imgSrcs = el
+            ? [...el.querySelectorAll("img")].map(
+                (img) => (img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src
+              )
+            : [];
+          console.error(
+            `[PPT export] Falha na página ${pageIndex + 1}/${plans.length} (${pageLabel})`,
+            inner,
+            { imgSrcs: [...new Set(imgSrcs)].filter(Boolean) }
+          );
+          throw new Error(
+            `${formatErr(inner)} — slide ${pageIndex + 1}/${plans.length}: ${pageLabel}. Detalhes no console (F12).`
+          );
+        }
+      }
+    } catch (err) {
+      flushSync(() => setPptExportVariant(null));
+      console.error("[PPT export] Abortado:", err);
+      setPptToast({
+        message: `${formatErr(err)} Ver console (F12) para detalhes.`,
+        type: "error",
+      });
+      setTimeout(() => setPptToast(null), 5000);
+      setPptLoading(false);
+      return;
+    }
+
+    flushSync(() => setPptExportVariant(null));
+
     const payload = {
-      title: "Org Studio — Organograma",
-      subtitle: "Snapshot Microsoft Graph",
+      title,
+      subtitle,
       date: dateFormatted,
       meta,
       rootName,
@@ -399,8 +746,9 @@ export default function App() {
       generatedAt: now.toISOString(),
       stats: { people: peopleCount, edges: edgesCount },
       template: "brq",
-      ...(chartPngBase64 && { chartPngBase64 }),
+      pages,
     };
+
     try {
       const res = await fetch(`${GRAPH_BACKEND_URL}/api/ppt/generate`, {
         method: "POST",
@@ -409,8 +757,15 @@ export default function App() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        const msg = (body as { error?: string; detail?: string }).error ?? (body as { error?: string; detail?: string }).detail ?? res.statusText;
-        setPptToast({ message: msg || `Erro ${res.status}`, type: "error" });
+        const b = body as { error?: string; detail?: string; hint?: string };
+        let msg: string;
+        if (res.status === 422) {
+          msg = [b.error ?? "Imagem do organograma inválida; tente novamente.", b.hint].filter(Boolean).join(" ");
+        } else {
+          const detail = b.error ?? b.detail;
+          msg = detail ? `Falha ao gerar o PPT no servidor. ${detail}` : "Falha ao gerar o PPT no servidor.";
+        }
+        setPptToast({ message: msg, type: "error" });
         setTimeout(() => setPptToast(null), 5000);
         return;
       }
@@ -421,33 +776,87 @@ export default function App() {
           const decoded = JSON.parse(atob(raw)) as unknown;
           if (Array.isArray(decoded)) pptWarnings = decoded as string[];
         }
-      } catch {
-        /* ignore */
+      } catch (_parseErr) {
+        /* ignore header decode */
       }
 
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
+      const blobRaw = await res.blob();
+      let blob: Blob;
+      try {
+        blob = ensureExportResponseBlob(blobRaw, "ppt");
+      } catch (blobErr) {
+        setPptToast({
+          message: formatErr(blobErr),
+          type: "error",
+        });
+        setTimeout(() => setPptToast(null), 5000);
+        return;
+      }
+
       const y = now.getFullYear();
       const m = String(now.getMonth() + 1).padStart(2, "0");
       const d = String(now.getDate()).padStart(2, "0");
       const h = String(now.getHours()).padStart(2, "0");
       const min = String(now.getMinutes()).padStart(2, "0");
-      a.download = `org-${y}${m}${d}-${h}${min}.pptx`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const pptFileName = `org-${y}${m}${d}-${h}${min}.pptx`;
 
-      const successMsg =
-        pptWarnings.length > 0
-          ? `PPT gerado com avisos (${pptWarnings.length}): ${pptWarnings.slice(0, 2).join("; ")}${pptWarnings.length > 2 ? "…" : ""}`
-          : "PPT baixado com sucesso.";
-      setPptToast({ message: successMsg, type: "success" });
-      setTimeout(() => setPptToast(null), pptWarnings.length > 0 ? 5000 : 3000);
+      try {
+        downloadBlob(blob, pptFileName, { exportKind: "ppt" });
+      } catch (dlErr) {
+        const m = formatErr(dlErr);
+        const isEmptyBlob = m === EXPORT_FILE_EMPTY_OR_INVALID;
+        setPptToast({
+          message: isEmptyBlob
+            ? EXPORT_FILE_EMPTY_OR_INVALID
+            : "O arquivo foi gerado, mas falhou ao iniciar o download no navegador.",
+          type: "error",
+        });
+        setTimeout(() => setPptToast(null), 5000);
+        if (isDev) {
+          console.warn("[PPT export] downloadBlob falhou", dlErr);
+        }
+        return;
+      }
+
+      const nPhotoFailed = photoFailedSrcsSeen.size;
+      if (nPhotoFailed > 0) {
+        console.warn(
+          "[PPT export] Fotos indisponíveis no export (únicas):",
+          nPhotoFailed,
+          "exemplos:",
+          [...photoFailedSrcsSeen].slice(0, 5)
+        );
+      }
+
+      let successMsg: string;
+      if (pptWarnings.length > 0) {
+        successMsg = `PPT gerado com avisos (${pptWarnings.length}): ${pptWarnings.slice(0, 2).join("; ")}${pptWarnings.length > 2 ? "…" : ""}`;
+        if (nPhotoFailed > 0) {
+          successMsg += ` Algumas fotos não estavam disponíveis (${nPhotoFailed}). Iniciais usadas.`;
+        }
+      } else if (nPhotoFailed > 0) {
+        successMsg = `PPT gerado. Algumas fotos não estavam disponíveis (${nPhotoFailed}). Iniciais usadas.`;
+      } else {
+        successMsg = "PPT baixado com sucesso.";
+      }
+
+      const toastType: "success" | "info" =
+        nPhotoFailed > 0 && pptWarnings.length === 0 ? "info" : "success";
+      setPptToast({ message: successMsg, type: toastType });
+      setTimeout(
+        () => setPptToast(null),
+        pptWarnings.length > 0 || nPhotoFailed > 0 ? 5000 : 3000
+      );
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = formatErr(err);
+      const isNetwork =
+        message.includes("fetch") ||
+        message.includes("NetworkError") ||
+        message.toLowerCase().includes("failed to fetch");
       setPptToast({
-        message: message.includes("fetch") ? "Não foi possível conectar ao servidor. Verifique se o backend está rodando." : message,
+        message: isNetwork
+          ? "Não foi possível conectar ao servidor. Verifique se o backend está rodando."
+          : message,
         type: "error",
       });
       setTimeout(() => setPptToast(null), 5000);
@@ -461,104 +870,72 @@ export default function App() {
     void navigator.clipboard.writeText(json);
   }
 
-  function handleLogoff() {
-    setSnapshot(DEMO);
-    setOrgModel(loadOrgFromSnapshot(DEMO));
-    setSelectedId(DEMO.rootId);
-    setCollapsedIds(new Set());
-    setFocusRootId(null);
-    setGraphError(null);
-    setLastGraphUpdatedAt(null);
-  }
-
   const goToRoot = useCallback(() => {
     if (orgModel?.roots[0]) setSelectedId(orgModel.roots[0]);
     setFocusRootId(null);
   }, [orgModel?.roots]);
 
   const headerCenterActions = (
-    <>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
       {!presentationMode && (
-        <>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="text"
-              value={graphRootEmail}
-              onChange={(e) => setGraphRootEmail(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && void handleFetchGraph()}
-              placeholder="user@company.com"
-              className="w-48 min-w-0 rounded-xl border border-brq-border bg-white px-3 py-2 text-sm text-brq-text placeholder:text-gray-500 focus:border-brq-blue focus:outline-none focus:ring-1 focus:ring-brq-blue"
-              aria-label="Email raiz"
-            />
-            <button
-              type="button"
-              onClick={() => void handleFetchGraph()}
-              disabled={graphLoading || !graphRootEmail.trim()}
-              className="rounded-xl bg-brq-text px-3 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 transition-opacity"
-            >
-              {graphLoading ? "Atualizando…" : "Atualizar do Graph"}
-            </button>
-            {graphError && (
-              <span className="flex max-w-sm flex-1 items-center gap-1.5 whitespace-normal rounded-lg bg-red-100 border border-red-200 px-2.5 py-1.5 text-xs text-red-800">
-                <span className="min-w-0 flex-1">{graphError}</span>
-                <button
-                  type="button"
-                  onClick={() => setGraphError(null)}
-                  className="shrink-0 rounded p-0.5 text-red-600 hover:bg-red-200 hover:text-red-900"
-                  aria-label="Fechar"
-                >
-                  ×
-                </button>
-              </span>
-            )}
-            {!graphError && lastGraphUpdatedAt && (
-              <span className="text-xs text-gray-600">
-                Atualizado{" "}
-                {lastGraphUpdatedAt.toLocaleTimeString("pt-BR", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </span>
-            )}
-          </div>
-          <div className="hidden items-center gap-2 xl:flex">
-            <label className="cursor-pointer rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text shadow-sm hover:bg-gray-50 transition-colors">
-              Importar Snapshot
-              <input
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) void onImportFile(f);
-                  e.currentTarget.value = "";
-                }}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
-            >
-              {document.fullscreenElement ? "Sair fullscreen" : "Fullscreen"}
-            </button>
-          </div>
-        </>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={graphRootEmail}
+            onChange={(e) => setGraphRootEmail(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && void handleFetchGraph()}
+            placeholder="user@company.com"
+            className="min-w-0 w-40 sm:w-48 rounded-xl border border-brq-border bg-white px-3 py-2 text-sm text-brq-text placeholder:text-gray-500 focus:border-brq-blue focus:outline-none focus:ring-1 focus:ring-brq-blue"
+            aria-label="Email raiz"
+          />
+          <button
+            type="button"
+            onClick={() => void handleFetchGraph()}
+            disabled={graphLoading || !graphRootEmail.trim()}
+            className="shrink-0 rounded-xl bg-brq-text px-3 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 transition-opacity"
+          >
+            {graphLoading ? "Atualizando…" : "Atualizar do Graph"}
+          </button>
+          {graphError && (
+            <span className="flex max-w-sm min-w-0 flex-1 items-center gap-1.5 whitespace-normal rounded-lg bg-red-100 border border-red-200 px-2.5 py-1.5 text-xs text-red-800">
+              <span className="min-w-0 flex-1">{graphError}</span>
+              <button
+                type="button"
+                onClick={() => setGraphError(null)}
+                className="shrink-0 rounded p-0.5 text-red-600 hover:bg-red-200 hover:text-red-900"
+                aria-label="Fechar"
+              >
+                ×
+              </button>
+            </span>
+          )}
+          {!graphError && lastGraphUpdatedAt && (
+            <span className="shrink-0 text-xs tabular-nums text-gray-600">
+              Atualizado{" "}
+              {lastGraphUpdatedAt.toLocaleTimeString("pt-BR", {
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </span>
+          )}
+        </div>
       )}
-      <button
-        type="button"
-        onClick={() => setPresentationMode((p) => !p)}
-        className="rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
-      >
-        {presentationMode ? "Sair apresentação" : "Modo apresentação"}
-      </button>
-    </>
+      {presentationMode && (
+        <button
+          type="button"
+          onClick={() => setPresentationMode((p) => !p)}
+          className="shrink-0 rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
+        >
+          Sair apresentação
+        </button>
+      )}
+    </div>
   );
 
   const headerRightActions = (
-    <>
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
       {orgModel && (
-        <div className="w-72 max-w-xs md:max-w-sm">
+        <div className="min-w-0 w-full max-w-[min(100%,18rem)] sm:w-56 lg:w-64">
           <OrgSearch
             query={searchQuery}
             onQueryChange={setSearchQuery}
@@ -569,124 +946,46 @@ export default function App() {
           />
         </div>
       )}
-      {!presentationMode && (
-        <div className="relative inline-flex xl:hidden">
-          <button
-            type="button"
-            onClick={() => setOverflowOpen((o) => !o)}
-            className="rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
-          >
-            Mais…
-          </button>
-          {overflowOpen && (
-            <div className="absolute right-0 top-full z-50 mt-2 w-56 rounded-xl border border-brq-border bg-brq-card py-2 shadow-lg">
-              <label className="flex cursor-pointer items-center justify-between px-3 py-1.5 text-sm text-brq-text hover:bg-gray-50">
-                <span>Importar Snapshot</span>
-                <input
-                  type="file"
-                  accept="application/json"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) void onImportFile(f);
-                    e.currentTarget.value = "";
-                    setOverflowOpen(false);
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setOverflowOpen(false);
-                  toggleFullscreen();
-                }}
-                className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm text-brq-text hover:bg-gray-50"
-              >
-                <span>{document.fullscreenElement ? "Sair fullscreen" : "Fullscreen"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setOverflowOpen(false);
-                  handleLogoff();
-                }}
-                className="flex w-full items-center justify-between px-3 py-1.5 text-left text-sm text-brq-text hover:bg-gray-50"
-              >
-                <span>Logoff</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        className="shrink-0 rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
+      >
+        {document.fullscreenElement ? "Sair fullscreen" : "Fullscreen"}
+      </button>
       {!presentationMode && (
         <button
           type="button"
-          onClick={handleLogoff}
-          className="hidden rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors xl:inline-flex"
-          title="Voltar ao demo e limpar estado"
+          onClick={() => setPresentationMode((p) => !p)}
+          className="shrink-0 rounded-xl border border-brq-border bg-brq-card px-3 py-2 text-sm font-semibold text-brq-text hover:bg-gray-50 transition-colors"
         >
-          Logoff
+          Modo apresentação
         </button>
       )}
       <button
         type="button"
         onClick={() => void handleGeneratePpt()}
         disabled={pptLoading}
-        className="rounded-xl bg-brq-green px-3 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 transition-opacity"
+        className="shrink-0 rounded-xl bg-brq-green px-3.5 py-2 text-sm font-semibold text-white shadow-md ring-1 ring-brq-green/30 hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50 transition-opacity"
       >
         {pptLoading ? "Gerando PPT…" : "Gerar PPT"}
       </button>
-    </>
+    </div>
   );
 
-  const headerLeftExtras = (
-    <>
-      <span className="text-xs text-gray-600">Shadow org — não altera Teams</span>
+  const headerLeft = (
+    <BrqHeaderBrand onHomeClick={goToRoot}>
       {!presentationMode && orgModel && orgModel.warnings.length > 0 && (
         <button
           type="button"
           onClick={() => setWarningsOpen((o) => !o)}
-          className="rounded-full bg-brq-orange/20 text-brq-text px-2 py-1 text-xs font-medium hover:bg-brq-orange/30 border border-brq-orange/40"
+          className="shrink-0 rounded-full border border-brq-orange/40 bg-brq-orange/20 px-2 py-1 text-xs font-medium text-brq-text hover:bg-brq-orange/30"
           title="Warnings"
         >
           ⚠ {orgModel.warnings.length}
         </button>
       )}
-    </>
-  );
-
-  const headerLeft = (
-    <>
-      <button
-        type="button"
-        onClick={goToRoot}
-        className="flex items-center gap-2 rounded focus:outline-none focus:ring-2 focus:ring-brq-blue focus:ring-offset-2 focus:ring-offset-white"
-        aria-label="Voltar ao início"
-      >
-        <img src={brqLogo} alt="BRQ" className="h-6 w-auto" />
-        <span className="hidden text-sm font-normal text-brq-text sm:inline">
-          Building what matters
-        </span>
-      </button>
-      <div className="h-5 w-px shrink-0 bg-brq-border mx-2" aria-hidden />
-      <div className="flex min-w-0 items-center gap-2">
-        <span
-          className={`shrink-0 font-semibold text-brq-text ${
-            presentationMode ? "text-lg" : ""
-          }`}
-        >
-          Org Studio
-        </span>
-        {!presentationMode && (
-          <>
-            <span className="rounded-full border border-brq-border bg-white px-2 py-1 text-xs text-brq-text">
-              Snapshot: {snapshot.snapshotId}
-            </span>
-            {headerLeftExtras}
-          </>
-        )}
-      </div>
-    </>
+    </BrqHeaderBrand>
   );
 
   return (
@@ -697,17 +996,31 @@ export default function App() {
         right={headerRightActions}
       />
 
+      <GraphUpdateBlockingModal open={graphLoading} />
+
       {pptToast && (
         <div
           className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-lg shadow-lg text-sm font-medium ${
             pptToast.type === "success"
               ? "bg-emerald-600 text-white"
-              : "bg-red-600 text-white"
+              : pptToast.type === "info"
+                ? "bg-sky-700 text-white"
+                : "bg-red-600 text-white"
           }`}
           role="status"
         >
           {pptToast.message}
         </div>
+      )}
+
+      {orgModel && pptExportVariant != null && (
+        <OrgPptExportRenderer
+          ref={pptExportRef}
+          orgModel={orgModel}
+          variant={pptExportVariant}
+          exportPhotoMode="all"
+          pptPrefetchEpoch={pptPrefetchEpoch}
+        />
       )}
 
       {reparentError && (
@@ -750,8 +1063,12 @@ export default function App() {
         </div>
       )}
 
-      <main className="flex-1 min-h-0 grid grid-cols-[1fr_340px]">
-        <section className="min-h-0">
+      <main
+        className={`flex-1 min-h-0 grid transition-[grid-template-columns] duration-200 ease-out ${
+          showInspector ? "grid-cols-[minmax(0,1fr)_340px]" : "grid-cols-1"
+        }`}
+      >
+        <section className="min-h-0 min-w-0">
           <React.Profiler
             id="OrgCanvas"
             onRender={(id, phase, actualDuration) => {
@@ -769,6 +1086,7 @@ export default function App() {
               focusLayoutRoot={focusState?.layoutRoot ?? null}
               selectedId={selectedId}
               onSelect={setSelectedId}
+              onCoordinatorDrilldown={handleCoordinatorDrilldown}
               onReparent={onReparent}
               draggingId={draggingId}
               onDraggingIdChange={setDraggingId}
@@ -778,15 +1096,18 @@ export default function App() {
           </React.Profiler>
         </section>
 
-        {!presentationMode && (
-          <aside className="border-l border-brq-border bg-brq-card p-4 overflow-auto">
+        {showInspector && (
+          <aside
+            aria-label="Inspector"
+            className="border-l border-brq-border bg-brq-card p-4 overflow-auto min-h-0 transition-[opacity] duration-200"
+          >
             <div className="font-semibold text-brq-text">Inspector</div>
 
             <div className="mt-3 rounded-xl border border-brq-border bg-brq-bg p-3">
               <div className="text-xs text-gray-600">Selecionado</div>
               <div className="flex items-center gap-3 mt-2">
                 <Avatar
-                  id={selectedPerson?.email ?? selectedId ?? ""}
+                  id={getPhotoIdentityForExport(selectedPerson ?? undefined, selectedId ?? "")}
                   name={selectedPerson?.displayName ?? "—"}
                   size={96}
                   photoSize="96x96"

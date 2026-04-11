@@ -6,6 +6,16 @@
 export type OrgPerson = {
   id: string;
   displayName: string;
+  /** Mail (Graph). */
+  mail?: string | null;
+  /** UPN — preferido para fotos e Graph quando disponível. */
+  userPrincipalName?: string | null;
+  /**
+   * Identidade canônica para `/users/{id}/photo`: UPN → mail → GUID.
+   * Preenchido no adapter a partir do snapshot.
+   */
+  photoIdentity?: string | null;
+  /** Compat: endereço “principal” para UI/drill-down — tipicamente `userPrincipalName ?? mail`. */
   email?: string;
   jobTitle?: string;
   department?: string;

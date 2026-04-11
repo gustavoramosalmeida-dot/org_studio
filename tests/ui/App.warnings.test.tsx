@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+import type { Snapshot } from "../../src/domain/snapshot.js";
 import App from "../../src/App.js";
 
 const snapshotWithOrphan = {
@@ -11,17 +13,31 @@ const snapshotWithOrphan = {
     b: { id: "b", displayName: "B" },
   },
   baselineManagerById: { a: null, b: "inexistente" },
-};
+} satisfies Snapshot;
+
+vi.mock("../../src/lib/fetchGraphSnapshot.js", () => ({
+  fetchGraphSnapshot: vi.fn(),
+}));
+
+import { fetchGraphSnapshot } from "../../src/lib/fetchGraphSnapshot.js";
 
 describe("App warnings", () => {
+  beforeEach(() => {
+    localStorage.removeItem("org-studio:graphRootEmail");
+    vi.mocked(fetchGraphSnapshot).mockReset();
+    vi.mocked(fetchGraphSnapshot).mockImplementation(async () => snapshotWithOrphan);
+  });
+
   it("badge de warnings abre painel", async () => {
     const user = userEvent.setup();
     render(<App />);
-    const fileInput = screen.getByLabelText(/importar snapshot/i);
-    const file = new File([JSON.stringify(snapshotWithOrphan)], "test.json", {
-      type: "application/json",
-    });
-    await user.upload(fileInput, file);
+    const input = screen.getByRole("textbox", { name: /email raiz/i });
+    await user.clear(input);
+    await user.type(input, "user@company.com");
+    await user.click(screen.getByRole("button", { name: /atualizar do graph/i }));
+
+    await waitFor(() => expect(vi.mocked(fetchGraphSnapshot)).toHaveBeenCalled());
+
     const badge = await screen.findByTitle("Warnings");
     expect(badge).toHaveTextContent("⚠");
     await user.click(badge);

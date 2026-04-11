@@ -8,6 +8,7 @@
     "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../run-server-graph.ps1",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
+    "test": "node --import tsx --test src/ppt/sanitizeTemplateArtifacts.test.ts src/ppt/pngMeta.test.ts src/graph/photoIdentity.test.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {
@@ -17,6 +18,8 @@
     "cross-fetch": "^4.0.0",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
+    "jszip": "^3.10.1",
+    "pdf-lib": "^1.17.1",
     "pptx-automizer": "^0.8.1"
   },
   "devDependencies": {

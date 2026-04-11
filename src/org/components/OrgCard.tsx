@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useEffect } from "react";
 import type { OrgPerson } from "../../domain/org/types.js";
 import { Avatar } from "../../components/Avatar.js";
+import { getPhotoIdentityForExport } from "../../lib/photoIdentity.js";
 
 export type OrgCardProps = {
   id: string;
@@ -76,7 +77,7 @@ function OrgCardInner({
     >
       <div className="flex items-start justify-between gap-2">
         <Avatar
-          id={person?.email ?? id}
+          id={getPhotoIdentityForExport(person, id)}
           name={person?.displayName ?? id}
           size={avatarSize}
           photoSize={avatarSize >= 64 ? "96x96" : "48x48"}

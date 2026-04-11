@@ -4,15 +4,20 @@ import type { Person, Snapshot } from "../types/snapshot.js";
 const SELECT =
   "id,displayName,jobTitle,department,mail,userPrincipalName";
 
+function optTrim(s: unknown): string | undefined {
+  if (s == null) return undefined;
+  const t = String(s).trim();
+  return t || undefined;
+}
+
 function toPerson(raw: Record<string, unknown>): Person {
   return {
     id: String(raw.id ?? ""),
     displayName: String(raw.displayName ?? ""),
     jobTitle: raw.jobTitle != null ? String(raw.jobTitle) : undefined,
     department: raw.department != null ? String(raw.department) : undefined,
-    mail: raw.mail != null ? String(raw.mail) : undefined,
-    userPrincipalName:
-      raw.userPrincipalName != null ? String(raw.userPrincipalName) : undefined,
+    mail: optTrim(raw.mail),
+    userPrincipalName: optTrim(raw.userPrincipalName),
   };
 }
 

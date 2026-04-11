@@ -21,7 +21,7 @@ describe("snapshotToOrgDataset", () => {
     expect(child?.managerId).toBe("r");
   });
 
-  it("mapeia email com fallback mail ?? userPrincipalName", () => {
+  it("armazena mail e UPN; email legado e photoIdentity = UPN primeiro", () => {
     const snapshot: Snapshot = {
       snapshotId: "s1",
       rootId: "a",
@@ -38,9 +38,36 @@ describe("snapshotToOrgDataset", () => {
       baselineManagerById: { a: null, b: null, c: null },
     };
     const dataset = snapshotToOrgDataset(snapshot);
-    expect(dataset.people.find((p) => p.id === "a")?.email).toBe("a@co.com");
+    const pa = dataset.people.find((p) => p.id === "a");
+    expect(pa?.mail).toBe("a@co.com");
+    expect(pa?.userPrincipalName).toBe("a@tenant.com");
+    expect(pa?.email).toBe("a@tenant.com");
+    expect(pa?.photoIdentity).toBe("a@tenant.com");
     expect(dataset.people.find((p) => p.id === "b")?.email).toBe("b@tenant.com");
     expect(dataset.people.find((p) => p.id === "c")?.email).toBeUndefined();
+  });
+
+  it("normaliza espaços em mail e userPrincipalName", () => {
+    const snapshot: Snapshot = {
+      snapshotId: "s1",
+      rootId: "a",
+      peopleById: {
+        a: {
+          id: "a",
+          displayName: "A",
+          mail: "  a@co.com  ",
+        },
+        b: {
+          id: "b",
+          displayName: "B",
+          userPrincipalName: "  b@tenant.com  ",
+        },
+      },
+      baselineManagerById: { a: null, b: null },
+    };
+    const dataset = snapshotToOrgDataset(snapshot);
+    expect(dataset.people.find((p) => p.id === "a")?.email).toBe("a@co.com");
+    expect(dataset.people.find((p) => p.id === "b")?.email).toBe("b@tenant.com");
   });
 
   it("rootIds é [snapshot.rootId]", () => {

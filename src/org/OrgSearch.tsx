@@ -11,7 +11,7 @@ type Props = {
   /** Estilo para uso no header escuro (BRQ) */
   variant?: "default" | "dark";
   /** Ref opcional para permitir atalho global de foco na busca. */
-  inputRef?: React.RefObject<HTMLInputElement>;
+  inputRef?: React.RefObject<HTMLInputElement | null>;
 };
 
 export function OrgSearch({
@@ -44,7 +44,7 @@ export function OrgSearch({
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 items-center gap-2">
       <input
         ref={setRef}
         type="search"
@@ -68,8 +68,8 @@ export function OrgSearch({
         disabled={disabled}
         className={
           isDark
-            ? "w-52 md:w-60 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500 disabled:bg-slate-800/50"
-            : "w-52 md:w-60 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:bg-slate-100"
+            ? "min-w-0 w-full max-w-full sm:w-52 sm:max-w-none md:w-60 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500 disabled:bg-slate-800/50"
+            : "min-w-0 w-full max-w-full sm:w-52 sm:max-w-none md:w-60 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:bg-slate-100"
         }
       />
       {trimmedQuery && (

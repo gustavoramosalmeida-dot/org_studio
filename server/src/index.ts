@@ -5,6 +5,7 @@ import { isGraphConfigured } from "./graph/auth.js";
 import { fetchOrgSnapshot } from "./graph/fetchOrgSnapshot.js";
 import pptRoutes from "./routes/ppt.js";
 import graphRoutes from "./routes/graph.js";
+import { requestIdMiddleware } from "./middleware/requestId.js";
 
 const app = express();
 const PORT = Number(process.env.PORT) || 8787;
@@ -21,6 +22,7 @@ app.use(
 );
 app.use(express.json({ limit: "15mb" }));
 app.use(express.urlencoded({ limit: "15mb", extended: true }));
+app.use("/api", requestIdMiddleware);
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
@@ -108,6 +110,7 @@ app.listen(PORT, () => {
     `  Snapshot: GET http://localhost:${PORT}/api/org/snapshot?rootEmail=<email>&max=500`
   );
   console.log(`  PPT: POST http://localhost:${PORT}/api/ppt/generate`);
+  console.log(`  PDF: POST http://localhost:${PORT}/api/ppt/generate-pdf`);
   console.log(`  Photo: GET http://localhost:${PORT}/api/graph/users/:id/photo?size=96x96`);
   if (mode === "manualtoken" && isGraphConfigured()) {
     const len = (process.env.GRAPH_ACCESS_TOKEN ?? "").length;

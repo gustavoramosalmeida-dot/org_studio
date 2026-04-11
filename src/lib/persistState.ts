@@ -49,6 +49,16 @@ export function setSearchQuery(value: string): void {
   set("searchQuery", value);
 }
 
+export function getInspectorVisible(): boolean {
+  const v = get("inspectorVisible", (s) => s);
+  if (v == null) return true;
+  return v === "true";
+}
+
+export function setInspectorVisible(value: boolean): void {
+  set("inspectorVisible", String(value));
+}
+
 export function getUseDomainModel(): boolean {
   const v = get("useDomainModel", (s) => s);
   return v !== "false"; // default true in dev

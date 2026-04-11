@@ -4,13 +4,9 @@ Frontend para visualização e edição de organograma (snapshot JSON). Consome 
 
 ## Backend (Graph)
 
-O botão **Atualizar do Graph** chama o backend em `http://localhost:8787` por padrão. Para usar outro host/porta:
+Em **desenvolvimento** (`npm run dev`), o Vite faz **proxy** de `/api` para `http://localhost:8787`. O padrão é usar URLs relativas (sem `VITE_GRAPH_BACKEND_URL`), assim o browser trata API e fotos como **mesma origem** — necessário para **Gerar PPT** (`toPng` sem canvas “tainted”).
 
-1. Crie um `.env` na raiz do projeto (copie de `.env.example`).
-2. Defina `VITE_GRAPH_BACKEND_URL`, por exemplo:
-   - `VITE_GRAPH_BACKEND_URL=http://localhost:8787` (padrão)
-   - `VITE_GRAPH_BACKEND_URL=https://sua-api.example.com`
-3. Reinicie o `npm run dev` para aplicar.
+Para apontar direto para outro host (cross-origin), crie `.env` a partir de `.env.example` e defina `VITE_GRAPH_BACKEND_URL` (ex.: `http://localhost:8787` ou URL de staging). Reinicie o `npm run dev`.
 
 ---
 

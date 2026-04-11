@@ -10,6 +10,8 @@ export type OrgCanvasProps = {
   orgModel: LoadOrgFromSnapshotResult;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Clique em card da swimlane Coordenação: drill-down em nova aba (Graph). */
+  onCoordinatorDrilldown?: (id: string) => void;
   collapsedIds: Set<string>;
   onToggleCollapse: (id: string) => void;
   matchIds: Set<string>;
@@ -33,6 +35,7 @@ function OrgCanvasInner(props: OrgCanvasProps) {
     orgModel,
     selectedId,
     onSelect,
+    onCoordinatorDrilldown,
     collapsedIds,
     onToggleCollapse,
     matchIds,
@@ -55,6 +58,8 @@ function OrgCanvasInner(props: OrgCanvasProps) {
     else nodeRefs.current.delete(id);
   }, []);
 
+  const presentationMode = props.presentationMode ?? false;
+
   const lanesInput = useMemo(
     () => ({
       roots: orgModel.roots,
@@ -62,11 +67,24 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       byId: orgModel.byId,
       collapsedIds,
       visibleIds: focusVisibleIds ?? null,
+      presentationMode,
     }),
-    [orgModel, collapsedIds, focusVisibleIds, focusLayoutRoot]
+    [orgModel, collapsedIds, focusVisibleIds, focusLayoutRoot, presentationMode]
   );
 
   const lanes = useMemo(() => groupByLanes(lanesInput), [lanesInput]);
+
+  const topSwimlaneTitle = useMemo(() => {
+    if (!presentationMode) return "Topo";
+    switch (lanes.rootRoleKind) {
+      case "manager":
+        return "Gerente";
+      case "coordinator":
+        return "Coordenador";
+      default:
+        return "Colaborador";
+    }
+  }, [presentationMode, lanes.rootRoleKind]);
 
   /** Classificação por papel (manager/coordinator/member) para órfãos e exibição. */
   const roleById = useMemo(
@@ -183,10 +201,17 @@ function OrgCanvasInner(props: OrgCanvasProps) {
   }, [draggingId, orderedIds, onReparent, onDraggingIdChange]);
 
   const renderCard = useCallback(
-    (id: string, options?: { avatarSize?: number }) => {
+    (id: string, options?: { avatarSize?: number; coordinatorDrilldown?: boolean }) => {
       const person = orgModel.byId.get(id);
       const hasChildren = (orgModel.childrenById.get(id)?.length ?? 0) > 0;
       const isCollapsed = collapsedIds.has(id);
+      const selectHandler =
+        options?.coordinatorDrilldown && onCoordinatorDrilldown
+          ? (nid: string) => {
+              onCoordinatorDrilldown(nid);
+              onSelect(nid);
+            }
+          : onSelect;
       return (
         <OrgCard
           key={id}
@@ -197,7 +222,7 @@ function OrgCanvasInner(props: OrgCanvasProps) {
           collapsed={isCollapsed}
           hasChildren={hasChildren}
           onToggleCollapse={onToggleCollapse}
-          onSelect={onSelect}
+          onSelect={selectHandler}
           registerNodeEl={registerNodeEl}
           draggable={true}
           onPointerDown={handleCardPointerDown}
@@ -213,13 +238,12 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       matchIds,
       onToggleCollapse,
       onSelect,
+      onCoordinatorDrilldown,
       registerNodeEl,
       handleCardPointerDown,
       dropTargetId,
     ]
   );
-
-  const presentationMode = props.presentationMode ?? false;
 
   return (
     <div
@@ -232,9 +256,9 @@ function OrgCanvasInner(props: OrgCanvasProps) {
       <div
         className={`flex flex-col p-4 md:p-6 lg:p-8 ${presentationMode ? "gap-8" : "gap-6"}`}
       >
-        {/* TOPO */}
+        {/* TOPO / título por papel do root em apresentação */}
         <SwimlaneSection
-          title="Topo"
+          title={topSwimlaneTitle}
           subtitle={`${lanes.top.length} ${lanes.top.length === 1 ? "pessoa" : "pessoas"}`}
           presentationMode={presentationMode}
         >
@@ -243,16 +267,18 @@ function OrgCanvasInner(props: OrgCanvasProps) {
           </div>
         </SwimlaneSection>
 
-        {/* GESTÃO: role manager (tem pelo menos 1 subordinado que é líder) */}
-        <SwimlaneSection
-          title="Gestão"
-          subtitle={`${gestaoManagers.length} ${gestaoManagers.length === 1 ? "pessoa" : "pessoas"}`}
-          presentationMode={presentationMode}
-        >
-          <div className="flex flex-wrap gap-3">
-            {gestaoManagers.map((id) => renderCard(id, { avatarSize: 64 }))}
-          </div>
-        </SwimlaneSection>
+        {/* GESTÃO: em apresentação só aparece se houver tier (lanes.gestao não vazio) */}
+        {(!presentationMode || gestaoManagers.length > 0) && (
+          <SwimlaneSection
+            title="Gestão"
+            subtitle={`${gestaoManagers.length} ${gestaoManagers.length === 1 ? "pessoa" : "pessoas"}`}
+            presentationMode={presentationMode}
+          >
+            <div className="flex flex-wrap gap-3">
+              {gestaoManagers.map((id) => renderCard(id, { avatarSize: 64 }))}
+            </div>
+          </SwimlaneSection>
+        )}
 
         {/* COORDENAÇÃO: role coordinator (subordinados todos members) */}
         <SwimlaneSection
@@ -261,7 +287,9 @@ function OrgCanvasInner(props: OrgCanvasProps) {
           presentationMode={presentationMode}
         >
           <div className="flex flex-wrap gap-3">
-            {coordenacaoIds.map((id) => renderCard(id, { avatarSize: 64 }))}
+            {coordenacaoIds.map((id) =>
+              renderCard(id, { avatarSize: 64, coordinatorDrilldown: true })
+            )}
           </div>
         </SwimlaneSection>
 
