@@ -8,6 +8,18 @@ Em **desenvolvimento** (`npm run dev`), o Vite faz **proxy** de `/api` para `htt
 
 Para apontar direto para outro host (cross-origin), crie `.env` a partir de `.env.example` e defina `VITE_GRAPH_BACKEND_URL` (ex.: `http://localhost:8787` ou URL de staging). Reinicie o `npm run dev`.
 
+### Estrutura (raiz `org_studio`)
+
+| Caminho | Função |
+|---------|--------|
+| `src/`, `public/` | Frontend React + Vite |
+| `server/` | Backend Express (Graph, PPT/PDF) |
+| `scripts/` | Utilitários, ex.: [`scripts/run-server-graph.ps1`](scripts/run-server-graph.ps1) (`npm run dev:graph`) |
+| `docs/` | Documentação auxiliar ([`docs/README-PPT.md`](docs/README-PPT.md), [`docs/BACKEND-DEV-GRAPH.md`](docs/BACKEND-DEV-GRAPH.md), [`docs/ENV-EXAMPLES.md`](docs/ENV-EXAMPLES.md)) |
+| `tests/` | Testes Vitest |
+
+Detalhes do backend: [`server/README.md`](server/README.md).
+
 ---
 
 # React + TypeScript + Vite

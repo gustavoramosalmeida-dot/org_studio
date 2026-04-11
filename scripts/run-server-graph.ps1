@@ -1,9 +1,10 @@
 # run-server-graph.ps1
 # Sobe o backend com token Microsoft Graph obtido no host via Azure CLI (GRAPH_AUTH_MODE=azure_cli).
-# Uso: npm run dev:graph
+# Local: org_studio/scripts/ — uso: npm run dev:graph (a partir da raiz org_studio)
 $ErrorActionPreference = 'Stop'
 
-$serverPath = Join-Path $PSScriptRoot 'server'
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$serverPath = Join-Path $repoRoot 'server'
 if (!(Test-Path -LiteralPath $serverPath)) {
     Write-Host "[ERRO] Pasta server nao encontrada em: $serverPath" -ForegroundColor Red
     exit 1
@@ -32,7 +33,8 @@ if ([string]::IsNullOrWhiteSpace([string]$env:PORT)) {
     $env:PORT = '8787'
 }
 
-$caPath = Join-Path (Split-Path $PSScriptRoot -Parent) 'kaspersky-ca.cer'
+# CA opcional um nível acima de org_studio (ex.: Org/kaspersky-ca.cer)
+$caPath = Join-Path (Split-Path -Parent $repoRoot) 'kaspersky-ca.cer'
 if ($env:NODE_EXTRA_CA_CERTS -and (Test-Path -LiteralPath $env:NODE_EXTRA_CA_CERTS)) {
     Write-Host "==> Mantendo NODE_EXTRA_CA_CERTS (ambiente)" -ForegroundColor DarkGray
 }

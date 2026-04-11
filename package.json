@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./run-server-graph.ps1",
+    "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/run-server-graph.ps1",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",

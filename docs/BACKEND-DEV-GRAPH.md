@@ -21,7 +21,7 @@ Ou na pasta **`org_studio/server`**:
 npm run dev:graph
 ```
 
-Isso executa `run-server-graph.ps1`: verifica acesso ao token MS Graph via CLI, define `GRAPH_AUTH_MODE=azure_cli` (sem `GRAPH_ACCESS_TOKEN` no ambiente), preserva `PORT` se já estiver definido (senão `8787`), e inicia `npm run dev` no `server`.
+Isso executa [`scripts/run-server-graph.ps1`](../scripts/run-server-graph.ps1): verifica acesso ao token MS Graph via CLI, define `GRAPH_AUTH_MODE=azure_cli` (sem `GRAPH_ACCESS_TOKEN` no ambiente), preserva `PORT` se já estiver definido (senão `8787`), e inicia `npm run dev` no `server`.
 
 ## Modos existentes
 

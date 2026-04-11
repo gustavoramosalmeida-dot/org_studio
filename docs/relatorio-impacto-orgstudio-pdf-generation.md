@@ -41,7 +41,7 @@ O export **PPTX** usa `pptx-automizer` com template BRQ (`server/assets/template
 
 ### Documentação existente
 
-- `org_studio/README-PPT.md` — foco em PPT/template.
+- `org_studio/docs/README-PPT.md` — foco em PPT/template.
 - `org_studio/server/README.md` — backend Graph; pode referenciar o novo endpoint após implementação.
 
 ---
@@ -57,7 +57,7 @@ O export **PPTX** usa `pptx-automizer` com template BRQ (`server/assets/template
 | `org_studio/server/src/routes/ppt.ts` | **Opção A (recomendada):** novo handler `POST /generate-pdf` (ou rota dedicada). **Opção B:** `POST /generate?format=pdf` com branch. |
 | `org_studio/server/src/index.ts` | Log da URL do novo endpoint; sem remover log do PPT. |
 | `org_studio/src/App.tsx` | Opcional: `handleGeneratePdf` + botão “Gerar PDF” (mesmo payload, outro URL/headers). |
-| `org_studio/README-PPT.md` ou `docs/...` | Documentar curl/smoke e diferença PPT vs PDF. |
+| `org_studio/docs/README-PPT.md` | Documentar curl/smoke e diferença PPT vs PDF. |
 | `org_studio/server/src/pdf/generatePdf.test.ts` | Opcional (Fase 2): `node:test` + `getPageCount() === 2`. |
 
 ---

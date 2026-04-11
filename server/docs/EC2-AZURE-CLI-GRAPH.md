@@ -80,4 +80,4 @@ O Node **não** lê `CLIENT_SECRET` para este modo: quem mantém a sessão é a 
 ## Compatibilidade local
 
 - `GRAPH_AUTH_MODE=manualtoken` ou `MODE=manualtoken` com `GRAPH_ACCESS_TOKEN` continua igual ao fluxo anterior (token no ambiente).
-- Script `run-server-graph.ps1` na raiz do projeto pode usar `GRAPH_AUTH_MODE=azure_cli` para espelhar a EC2 sem colar token no `.env`.
+- Em desenvolvimento Windows, `npm run dev:graph` em `org_studio` executa `scripts/run-server-graph.ps1` com `GRAPH_AUTH_MODE=azure_cli` (espelha a EC2 sem token no `.env`).

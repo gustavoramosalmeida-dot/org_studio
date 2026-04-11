@@ -5,7 +5,7 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../run-server-graph.ps1",
+    "dev:graph": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../scripts/run-server-graph.ps1",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "test": "node --import tsx --test src/ppt/sanitizeTemplateArtifacts.test.ts src/ppt/pngMeta.test.ts src/graph/photoIdentity.test.ts",

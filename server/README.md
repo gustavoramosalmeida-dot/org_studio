@@ -8,7 +8,7 @@ Serviço Node/Express que busca o organograma no Microsoft Graph e devolve um **
 /server
   package.json
   tsconfig.json
-  .env.example
+  .env.example          # modelo do backend (ver ../docs/ENV-EXAMPLES.md)
   src/
     index.ts              # Express app, rotas, CORS
     graph/
@@ -103,14 +103,20 @@ Atalho para apresentação ou teste rápido: use um token copiado do [Microsoft 
 
 ## Rodar via PowerShell (sem copiar token no .env)
 
-O script `run-server-graph.ps1` na raiz do projeto sobe o servidor com `GRAPH_AUTH_MODE=azure_cli`: o **backend** obtém o token chamando a Azure CLI no host (com cache em memória), alinhado ao desenho recomendado para EC2.
+O script [`scripts/run-server-graph.ps1`](../scripts/run-server-graph.ps1) sobe o servidor com `GRAPH_AUTH_MODE=azure_cli`: o **backend** obtém o token chamando a Azure CLI no host (com cache em memória), alinhado ao desenho recomendado para EC2.
 
 **Pré-requisito:** [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) instalada e autenticada (`az login`).
 
-1. Na **raiz do repositório**, no PowerShell:
+1. Na pasta **`org_studio`** (raiz do frontend), use o npm script (recomendado):
 
    ```powershell
-   .\run-server-graph.ps1
+   npm run dev:graph
+   ```
+
+   Alternativa direta (mesmo efeito):
+
+   ```powershell
+   .\scripts\run-server-graph.ps1
    ```
 
 2. O script verifica `az account get-access-token --resource-type ms-graph`, define `GRAPH_AUTH_MODE=azure_cli` (sem `GRAPH_ACCESS_TOKEN` no ambiente) e executa `npm run dev` em `/server`.
@@ -126,7 +132,7 @@ O script `run-server-graph.ps1` na raiz do projeto sobe o servidor com `GRAPH_AU
 
 ```powershell
 az login --tenant SEU_TENANT_ID
-.\run-server-graph.ps1
+npm run dev:graph
 ```
 
 Renovação de token é tratada pelo servidor (cache + chamadas à CLI quando perto do vencimento). Se a CLI perder a sessão, autentique de novo no host.
@@ -140,7 +146,7 @@ No **Windows**, o backend invoca a CLI com `shell` habilitado para o `az` resolv
 ## Pré-GitHub / segredos
 
 - Não commite `.env`, `.env.local` nem dumps com dados reais — o `.gitignore` do projeto ignora `.env`, `**/.env`, `.env.*` (exceto `*.env.example`), `dumps/` e `*.dump` / `*.sql`.
-- Use só `.env.example` como modelo; tokens reais ficam fora do repositório.
+- Modelos versionados: **`server/.env.example`** (backend). O frontend usa **`.env.example`** na raiz de `org_studio`. Tokens reais ficam fora do Git — ver [docs/ENV-EXAMPLES.md](../docs/ENV-EXAMPLES.md).
 
 ## Endpoints
 
